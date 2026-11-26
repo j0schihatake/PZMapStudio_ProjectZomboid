@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Stage compiled-cell surface repairs using PZMapStudio's lossless editor."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from pzmapstudio.pzlot import read_cell_records, read_header_full, rewrite_cell
+
+GENERIC_WALL = "walls_commercial_01_48"
+GRASS = "floors_exterior_natural_01_16"
+
+
+def base_tiles(names):
+    return [n for n in names if n.startswith(("floors_", "blends_natural_", "blends_street_", "water_"))]
+
+
+def repair_cell(task):
+    source, output, cx, cy = task
+    source, output = Path(source), Path(output)
+    records = list(read_cell_records(source, cx, cy))
+    squares = {(x, y, z): names for x, y, z, room, names in records}
+    overrides = {}
+    counts = Counter()
+    for x, y, z, room, names in records:
+        chosen = list(names)
+        if z == 0 and not base_tiles(names):
+            neighbours = Counter()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                neighbours.update(base_tiles(squares.get((x + dx, y + dy, z), []))[:1])
+            chosen.insert(0, neighbours.most_common(1)[0][0] if neighbours else GRASS)
+            counts["ground_restored"] += 1
+        if GENERIC_WALL in names:
+            def wall_at(dx, dy):
+                return any(n.startswith(("walls_commercial_01_", "fixtures_doors_"))
+                           for n in squares.get((x + dx, y + dy, z), []))
+            horizontal = wall_at(-1, 0) or wall_at(1, 0)
+            vertical = wall_at(0, -1) or wall_at(0, 1)
+            # Restrict this pass to unambiguous straight horizontal runs.
+            # Corners and junctions need geometry-aware boundary reconstruction.
+            if horizontal and not vertical:
+                chosen[chosen.index(GENERIC_WALL)] = "walls_commercial_01_49"
+                counts["horizontal_walls_oriented"] += 1
+        if z == 0:
+            paved = any(n.startswith(("floors_exterior_street", "blends_street")) for n in chosen)
+            near_paved = paved or any(
+                any(n.startswith(("floors_exterior_street", "blends_street"))
+                    for n in squares.get((x + dx, y + dy, 0), []))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            # Coordinate selection stays stable across repeated builds.
+            thin = ((x * 73856093) ^ (y * 19349663)) % 100 < 40
+            if near_paved or thin:
+                kept = [n for n in chosen if not n.startswith("blends_grassoverlays_")]
+                counts["grass_overlays_removed"] += len(chosen) - len(kept)
+                chosen = kept
+        if chosen != names:
+            overrides[(x, y, z)] = chosen
+    if overrides:
+        rewrite_cell(source, output, cx, cy, overrides)
+        original_header = read_header_full(source / f"{cx}_{cy}.lotheader")
+        repaired_header = read_header_full(output / f"{cx}_{cy}.lotheader")
+        if original_header[1:] != repaired_header[1:]:
+            raise RuntimeError(f"Room/building metadata changed at {cx},{cy}")
+        repaired = {(x, y, z): (room, names) for x, y, z, room, names
+                    in read_cell_records(output, cx, cy)}
+        if len(repaired) != len(records):
+            raise RuntimeError(f"Square count changed at {cx},{cy}")
+        for x, y, z, room, names in records:
+            if repaired[(x, y, z)] != (room, overrides.get((x, y, z), names)):
+                raise RuntimeError(f"Cell round-trip failed at {x},{y},{z}")
+        counts["changed_cells"] += 1
+    return dict(counts)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    source_group = parser.add_mutually_exclusive_group(required=True)
+    source_group.add_argument("--map", type=Path)
+    source_group.add_argument("--maps-root", type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--cell", action="append", help="Optional x_y cell selection")
+    args = parser.parse_args()
+    source_root = args.map or args.maps_root
+    if source_root.resolve() == args.output.resolve():
+        parser.error("Output must be a separate staging directory")
+    roots = [args.map] if args.map else sorted(p for p in args.maps_root.iterdir() if p.is_dir())
+    tasks = []
+    for root in roots:
+        output = args.output if args.map else args.output / root.name
+        for header in sorted(root.glob("*.lotheader")):
+            if args.cell and header.stem not in args.cell:
+                continue
+            tasks.append((str(root), str(output), *map(int, header.stem.split("_"))))
+    if not tasks:
+        parser.error("No matching cells")
+    totals = Counter()
+    with ProcessPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        for i, counts in enumerate(pool.map(repair_cell, tasks), 1):
+            totals.update(counts)
+            if i % 50 == 0:
+                print(json.dumps({"processed": i, **totals}), flush=True)
+    report = {"source": str(source_root), "cells_checked": len(tasks), **totals}
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / "surface-repair-report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report), flush=True)
+
+
+if __name__ == "__main__":
+    main()

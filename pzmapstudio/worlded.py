@@ -21,6 +21,7 @@ ROAD = "floors_exterior_street_01_16"
 PAVEMENT = "floors_exterior_street_01_0"
 FLOOR = "floors_interior_carpet_01_1"
 WALL = "walls_commercial_01_48"
+WALL_NORTH = "walls_commercial_01_49"
 DOOR = "fixtures_doors_01_0"
 STAIR = "fixtures_stairs_01_0"
 WATER = "blends_natural_02_0"
@@ -45,7 +46,14 @@ def _tile_for(scene: Scene, x: int, y: int, z: int) -> list[str]:
         tiles.append(FLOOR)
     if (x, y) in scene.layers["walls"]:
         wall = scene.layers["walls"][(x, y)]
-        tiles.append(WALL if wall == "wall" else wall)
+        if wall == "wall":
+            def boundary_at(dx: int, dy: int) -> bool:
+                point = (x + dx, y + dy)
+                return point in scene.layers["walls"] or scene.layers["objects"].get(point) in ("door", "inner-door")
+            horizontal = boundary_at(-1, 0) or boundary_at(1, 0)
+            vertical = boundary_at(0, -1) or boundary_at(0, 1)
+            wall = WALL_NORTH if horizontal and not vertical else WALL
+        tiles.append(wall)
     obj = scene.layers["objects"].get((x, y), "")
     if obj in ("door", "inner-door"):
         tiles.append(DOOR)
@@ -59,6 +67,9 @@ def _tile_for(scene: Scene, x: int, y: int, z: int) -> list[str]:
         tiles.append(PAVEMENT)
     elif (x, y) in scene.layers["roads"]:
         tiles.append(ROAD)
+    elif z == 0 and not any(tile.startswith(("floors_", "blends_", "terrain_", "water_")) for tile in tiles):
+        # A prop or wall occupies an object layer and still needs terrain below.
+        tiles.insert(0, GRASS)
     elif not tiles:
         tiles.append(GRASS)
     return tiles
@@ -102,7 +113,7 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                         room_for_square[(xx, yy, z)] = room_id + 1
         if ids:
             buildings.append(ids)
-    names = [GRASS, ROAD, PAVEMENT, FLOOR, WALL, DOOR, STAIR, WATER, FIELD_OBJECT, FOREST_OBJECT]
+    names = [GRASS, ROAD, PAVEMENT, FLOOR, WALL, WALL_NORTH, DOOR, STAIR, WATER, FIELD_OBJECT, FOREST_OBJECT]
     for tile in scene.layers["objects"].values():
         if tile not in names and not tile.startswith("building:"):
             names.append(tile)
