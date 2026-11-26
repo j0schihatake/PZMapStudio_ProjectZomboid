@@ -277,7 +277,7 @@ class AddressTests(unittest.TestCase):
 
 class RewriteTests(unittest.TestCase):
     def test_ground_below_props_and_wall_direction(self):
-        from pzmapstudio.worlded import _tile_for, GRASS, WALL, WALL_NORTH
+        from pzmapstudio.worlded import _tile_for, GRASS, WALL, WALL_NORTH, WALL_NORTHWEST
         scene = Scene(width=20, height=20)
         scene.layers["objects"][(5, 5)] = "lighting_outdoor_01_0"
         self.assertEqual(_tile_for(scene, 5, 5, 0), [GRASS, "lighting_outdoor_01_0"])
@@ -287,6 +287,7 @@ class RewriteTests(unittest.TestCase):
             scene.layers["walls"][(3, y)] = "wall"
         self.assertIn(WALL_NORTH, _tile_for(scene, 5, 10, 0))
         self.assertIn(WALL, _tile_for(scene, 3, 12, 0))
+        self.assertIn(WALL_NORTHWEST, _tile_for(scene, 3, 10, 0))
         self.assertIn(GRASS, _tile_for(scene, 5, 10, 0))
 
     def test_rewrite_preserves_header(self):

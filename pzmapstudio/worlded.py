@@ -22,6 +22,7 @@ PAVEMENT = "floors_exterior_street_01_0"
 FLOOR = "floors_interior_carpet_01_1"
 WALL = "walls_commercial_01_48"
 WALL_NORTH = "walls_commercial_01_49"
+WALL_NORTHWEST = "walls_commercial_01_50"
 DOOR = "fixtures_doors_01_0"
 STAIR = "fixtures_stairs_01_0"
 WATER = "blends_natural_02_0"
@@ -50,9 +51,14 @@ def _tile_for(scene: Scene, x: int, y: int, z: int) -> list[str]:
             def boundary_at(dx: int, dy: int) -> bool:
                 point = (x + dx, y + dy)
                 return point in scene.layers["walls"] or scene.layers["objects"].get(point) in ("door", "inner-door")
-            horizontal = boundary_at(-1, 0) or boundary_at(1, 0)
-            vertical = boundary_at(0, -1) or boundary_at(0, 1)
-            wall = WALL_NORTH if horizontal and not vertical else WALL
+            west, east = boundary_at(-1, 0), boundary_at(1, 0)
+            north, south = boundary_at(0, -1), boundary_at(0, 1)
+            if east and south and not west and not north:
+                wall = WALL_NORTHWEST
+            elif (west or east) and not (north or south):
+                wall = WALL_NORTH
+            else:
+                wall = WALL
         tiles.append(wall)
     obj = scene.layers["objects"].get((x, y), "")
     if obj in ("door", "inner-door"):
@@ -113,7 +119,7 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                         room_for_square[(xx, yy, z)] = room_id + 1
         if ids:
             buildings.append(ids)
-    names = [GRASS, ROAD, PAVEMENT, FLOOR, WALL, WALL_NORTH, DOOR, STAIR, WATER, FIELD_OBJECT, FOREST_OBJECT]
+    names = [GRASS, ROAD, PAVEMENT, FLOOR, WALL, WALL_NORTH, WALL_NORTHWEST, DOOR, STAIR, WATER, FIELD_OBJECT, FOREST_OBJECT]
     for tile in scene.layers["objects"].values():
         if tile not in names and not tile.startswith("building:"):
             names.append(tile)
