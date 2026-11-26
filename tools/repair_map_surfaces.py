@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -21,15 +21,53 @@ def base_tiles(names):
 
 
 def repair_cell(task):
-    source, output, cx, cy, upper_terrain_only, wall_corners, wall_clearance = task
+    source, output, cx, cy, upper_terrain_only, wall_corners, wall_clearance, fill_ground_gaps = task
     source, output = Path(source), Path(output)
     records = list(read_cell_records(source, cx, cy))
     squares = {(x, y, z): names for x, y, z, room, names in records}
     overrides = {}
+    new_room_ids = {}
     counts = Counter()
     ground_count = sum(z == 0 for x, y, z in squares)
     if ground_count < 256 * 256:
         counts["missing_ground_squares"] = 256 * 256 - ground_count
+    if fill_ground_gaps and ground_count < 256 * 256:
+        missing = {(cx * 256 + x, cy * 256 + y, 0)
+                   for x in range(256) for y in range(256)} - squares.keys()
+        surfaces = {}
+        queue = deque()
+        for key in sorted(missing):
+            x, y, z = key
+            nearby = Counter()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nearby.update(base_tiles(squares.get((x + dx, y + dy, 0), []))[-1:])
+            if nearby:
+                surfaces[key] = nearby.most_common(1)[0][0]
+                queue.append(key)
+        while queue:
+            x, y, z = queue.popleft()
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                neighbour = (x + dx, y + dy, 0)
+                if neighbour in missing and neighbour not in surfaces:
+                    surfaces[neighbour] = surfaces[(x, y, z)]
+                    queue.append(neighbour)
+        for key in missing:
+            overrides[key] = [surfaces.get(key, GRASS)]
+        _, room_definitions, _ = read_header_full(source / f"{cx}_{cy}.lotheader")
+        original_rooms = {(x, y, z): room for x, y, z, room, names in records}
+        for index, (name, level, rectangles) in enumerate(room_definitions):
+            if level != 0:
+                continue
+            for rx, ry, width, height in rectangles:
+                points = [(cx * 256 + x, cy * 256 + y, 0)
+                          for x in range(rx, rx + width) for y in range(ry, ry + height)]
+                room_ids = Counter(original_rooms[p] for p in points
+                                   if p in original_rooms and original_rooms[p] >= 0)
+                room_id = room_ids.most_common(1)[0][0] if room_ids else index
+                for point in points:
+                    if point in missing:
+                        new_room_ids[point] = room_id
+        counts["ground_gaps_filled"] = len(missing)
     if upper_terrain_only:
         _, rooms, _ = read_header_full(source / f"{cx}_{cy}.lotheader")
         room_levels = {z for name, z, rectangles in rooms}
@@ -111,14 +149,15 @@ def repair_cell(task):
                 counts["wallside_grass_overlays_removed"] += len(grass)
                 counts["wallside_bush_tiles_removed"] += len(bushes)
     if overrides:
-        rewrite_cell(source, output, cx, cy, overrides)
+        rewrite_cell(source, output, cx, cy, overrides, new_room_ids=new_room_ids)
         original_header = read_header_full(source / f"{cx}_{cy}.lotheader")
         repaired_header = read_header_full(output / f"{cx}_{cy}.lotheader")
         if original_header[1:] != repaired_header[1:]:
             raise RuntimeError(f"Room/building metadata changed at {cx},{cy}")
         repaired = {(x, y, z): (room, names) for x, y, z, room, names
                     in read_cell_records(output, cx, cy)}
-        expected_count = sum(bool(overrides.get((x, y, z), names)) for x, y, z, room, names in records)
+        additions = {key: names for key, names in overrides.items() if key not in squares and names}
+        expected_count = sum(bool(overrides.get((x, y, z), names)) for x, y, z, room, names in records) + len(additions)
         if len(repaired) != expected_count:
             raise RuntimeError(f"Square count changed at {cx},{cy}")
         for x, y, z, room, names in records:
@@ -128,6 +167,9 @@ def repair_cell(task):
                 continue
             if repaired[(x, y, z)] != (room, overrides.get((x, y, z), names)):
                 raise RuntimeError(f"Cell round-trip failed at {x},{y},{z}")
+        for key, names in additions.items():
+            if repaired.get(key) != (new_room_ids.get(key, -1), names):
+                raise RuntimeError(f"Missing terrain repair failed at {key}")
         counts["changed_cells"] += 1
     return dict(counts)
 
@@ -147,6 +189,7 @@ def main():
                         help="Remove proven complete copies of ground on unused upper levels")
     parser.add_argument("--wall-corners", action="store_true", help="Repair unambiguous northwest wall corners")
     parser.add_argument("--wall-clearance", action="store_true", help="Clear grass overlays within one tile of walls")
+    parser.add_argument("--fill-ground-gaps", action="store_true", help="Continue neighbouring terrain into absent ground squares")
     args = parser.parse_args()
     source_root = args.map or args.maps_root
     if source_root.resolve() == args.output.resolve():
@@ -159,7 +202,7 @@ def main():
             if args.cell and header.stem not in args.cell:
                 continue
             tasks.append((str(root), str(output), *map(int, header.stem.split("_")),
-                          args.upper_terrain_only, args.wall_corners, args.wall_clearance))
+                          args.upper_terrain_only, args.wall_corners, args.wall_clearance, args.fill_ground_gaps))
     if not tasks:
         parser.error("No matching cells")
     if args.skip_cells < 0 or (args.max_cells is not None and args.max_cells < 1):

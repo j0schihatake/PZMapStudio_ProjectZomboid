@@ -275,12 +275,12 @@ def _header_with_extra_names(raw: bytes, extra: list[str]) -> bytes:
 def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
                  cell_x: int, cell_y: int,
                  overrides: dict[tuple[int, int, int], list[str]],
-                 strip_rooms: bool = False) -> None:
-    """Rewrite one cell's lotpack while copying its lotheader verbatim.
+                 strip_rooms: bool = False,
+                 new_room_ids: dict[tuple[int, int, int], int] | None = None) -> None:
+    """Rewrite tile stacks while preserving the source room/building metadata.
 
-    Keeping the original header preserves rooms, buildings and object metadata.
-    Tile overrides must use names already present in that header, so this is a
-    safe terrain/road editor rather than a header rebuild.
+    Overrides can replace, remove or add squares. New squares are outside
+    rooms unless new_room_ids explicitly supplies their original room id.
     """
     source = Path(source_dir)
     out = Path(out_dir)
@@ -306,8 +306,10 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         header_bytes = _header_with_extra_names(header_path.read_bytes(), extra)
     name_id = {name: index for index, name in enumerate(names_all)}
     records: dict[tuple[int, int], list[tuple[int, int, int, list[int]]]] = {}
+    existing = set()
     for wx, wy, z, room, names in read_cell_records(source, cell_x, cell_y):
         key = (wx, wy, z)
+        existing.add(key)
         chosen = overrides.get(key, names)
         ids = [name_id[name] for name in chosen if name in name_id]
         if not ids:
@@ -317,6 +319,16 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         lx, ly = wx - cell_x * CELL, wy - cell_y * CELL
         cx, cy = lx // CHUNK, ly // CHUNK
         records.setdefault((cx, cy), []).append((z, lx % CHUNK, ly % CHUNK, [room] + ids))
+    for (wx, wy, z), chosen in overrides.items():
+        if (wx, wy, z) in existing or not chosen:
+            continue
+        lx, ly = wx - cell_x * CELL, wy - cell_y * CELL
+        if not (0 <= lx < CELL and 0 <= ly < CELL and header.low <= z <= header.high):
+            raise ValueError(f"New square lies outside the source cell: {(wx, wy, z)}")
+        ids = [name_id[name] for name in chosen]
+        room = 0 if strip_rooms else (new_room_ids or {}).get((wx, wy, z), -1)
+        records.setdefault((lx // CHUNK, ly // CHUNK), []).append(
+            (z, lx % CHUNK, ly % CHUNK, [room] + ids))
     chunks: dict[tuple[int, int], bytes] = {}
     for cx in range(CHUNKS):
         for cy in range(CHUNKS):

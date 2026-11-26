@@ -311,6 +311,19 @@ class RewriteTests(unittest.TestCase):
             self.assertLess((out / "world_0_0.lotpack").stat().st_size,
                             (src / "world_0_0.lotpack").stat().st_size * 2 + 1024)
 
+    def test_rewrite_adds_missing_ground_square(self):
+        from pzmapstudio.pzlot import rewrite_cell, write_cell, read_cell_records
+        with tempfile.TemporaryDirectory() as folder:
+            source, output = Path(folder) / "source", Path(folder) / "output"
+            write_cell(source, 0, 0, {(1, 1): "grass"})
+            sparse = Path(folder) / "sparse"
+            rewrite_cell(source, sparse, 0, 0, {(2, 1, 0): []})
+            rewrite_cell(sparse, output, 0, 0, {(2, 1, 0): ["grass"]})
+            records = {(x, y, z): (room, names) for x, y, z, room, names
+                       in read_cell_records(output, 0, 0)}
+            self.assertIn((1, 1, 0), records)
+            self.assertEqual(records[(2, 1, 0)], (-1, ["grass"]))
+
 
 class HelpTests(unittest.TestCase):
     def test_help_lists_commands(self):
