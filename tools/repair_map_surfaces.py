@@ -46,7 +46,7 @@ def repair_cell(task):
             if horizontal and not vertical:
                 chosen[chosen.index(GENERIC_WALL)] = "walls_commercial_01_49"
                 counts["horizontal_walls_oriented"] += 1
-        if z == 0:
+        if z == 0 and any(n.startswith("blends_grassoverlays_") for n in chosen):
             paved = any(n.startswith(("floors_exterior_street", "blends_street")) for n in chosen)
             near_paved = paved or any(
                 any(n.startswith(("floors_exterior_street", "blends_street"))
@@ -85,6 +85,9 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--cell", action="append", help="Optional x_y cell selection")
+    parser.add_argument("--skip-cells", type=int, default=0,
+                        help="Resume after this many cells in the sorted input list")
+    parser.add_argument("--max-cells", type=int, help="Process one bounded batch")
     args = parser.parse_args()
     source_root = args.map or args.maps_root
     if source_root.resolve() == args.output.resolve():
@@ -99,15 +102,25 @@ def main():
             tasks.append((str(root), str(output), *map(int, header.stem.split("_"))))
     if not tasks:
         parser.error("No matching cells")
+    if args.skip_cells < 0 or (args.max_cells is not None and args.max_cells < 1):
+        parser.error("Invalid batch range")
+    input_count = len(tasks)
+    tasks = tasks[args.skip_cells:]
+    if args.max_cells:
+        tasks = tasks[:args.max_cells]
+    if not tasks:
+        parser.error("Batch starts beyond the available cells")
     totals = Counter()
     with ProcessPoolExecutor(max_workers=max(1, args.workers)) as pool:
         for i, counts in enumerate(pool.map(repair_cell, tasks), 1):
             totals.update(counts)
             if i % 50 == 0:
-                print(json.dumps({"processed": i, **totals}), flush=True)
-    report = {"source": str(source_root), "cells_checked": len(tasks), **totals}
+                print(json.dumps({"processed": args.skip_cells + i, **totals}), flush=True)
+    report = {"source": str(source_root), "input_cells": input_count,
+              "first_index": args.skip_cells, "cells_checked": len(tasks), **totals}
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "surface-repair-report.json").write_text(json.dumps(report, indent=2) + "\n")
+    report_name = f"surface-repair-report-{args.skip_cells}-{args.skip_cells + len(tasks)}.json"
+    (args.output / report_name).write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report), flush=True)
 
 
