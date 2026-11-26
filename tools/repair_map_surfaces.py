@@ -103,10 +103,13 @@ def repair_cell(task):
             if names is None:
                 continue
             chosen = overrides.get(key, names)
-            kept = [n for n in chosen if not n.startswith("blends_grassoverlays_")]
+            grass = [n for n in chosen if n.startswith("blends_grassoverlays_")]
+            bushes = [n for n in chosen if n.startswith(("vegetation_foliage_", "vegetation_farm_01_"))]
+            kept = [n for n in chosen if n not in grass and n not in bushes]
             if kept != chosen:
                 overrides[key] = kept
-                counts["wallside_grass_overlays_removed"] += len(chosen) - len(kept)
+                counts["wallside_grass_overlays_removed"] += len(grass)
+                counts["wallside_bush_tiles_removed"] += len(bushes)
     if overrides:
         rewrite_cell(source, output, cx, cy, overrides)
         original_header = read_header_full(source / f"{cx}_{cy}.lotheader")
