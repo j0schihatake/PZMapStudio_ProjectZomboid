@@ -21,12 +21,15 @@ def base_tiles(names):
 
 
 def repair_cell(task):
-    source, output, cx, cy, upper_terrain_only = task
+    source, output, cx, cy, upper_terrain_only, wall_corners, wall_clearance = task
     source, output = Path(source), Path(output)
     records = list(read_cell_records(source, cx, cy))
     squares = {(x, y, z): names for x, y, z, room, names in records}
     overrides = {}
     counts = Counter()
+    ground_count = sum(z == 0 for x, y, z in squares)
+    if ground_count < 256 * 256:
+        counts["missing_ground_squares"] = 256 * 256 - ground_count
     if upper_terrain_only:
         _, rooms, _ = read_header_full(source / f"{cx}_{cy}.lotheader")
         room_levels = {z for name, z, rectangles in rooms}
@@ -76,6 +79,34 @@ def repair_cell(task):
                 chosen = kept
         if chosen != names:
             overrides[(x, y, z)] = chosen
+    if wall_corners:
+        for x, y, z, room, names in records:
+            key = (x, y, z)
+            chosen = list(overrides.get(key, names))
+            if GENERIC_WALL not in chosen:
+                continue
+            def boundary_at(dx, dy):
+                return any(n.startswith(("walls_commercial_01_", "fixtures_doors_"))
+                           for n in squares.get((x + dx, y + dy, z), []))
+            if boundary_at(1, 0) and boundary_at(0, 1) and not boundary_at(-1, 0) and not boundary_at(0, -1):
+                chosen[chosen.index(GENERIC_WALL)] = "walls_commercial_01_50"
+                overrides[key] = chosen
+                counts["northwest_wall_corners_repaired"] += 1
+    if wall_clearance:
+        near_walls = set()
+        for x, y, z, room, names in records:
+            if z == 0 and any(n.startswith("walls_") for n in names):
+                near_walls.update((x + dx, y + dy, 0)
+                                  for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        for key in near_walls:
+            names = squares.get(key)
+            if names is None:
+                continue
+            chosen = overrides.get(key, names)
+            kept = [n for n in chosen if not n.startswith("blends_grassoverlays_")]
+            if kept != chosen:
+                overrides[key] = kept
+                counts["wallside_grass_overlays_removed"] += len(chosen) - len(kept)
     if overrides:
         rewrite_cell(source, output, cx, cy, overrides)
         original_header = read_header_full(source / f"{cx}_{cy}.lotheader")
@@ -111,6 +142,8 @@ def main():
     parser.add_argument("--max-cells", type=int, help="Process one bounded batch")
     parser.add_argument("--upper-terrain-only", action="store_true",
                         help="Remove proven complete copies of ground on unused upper levels")
+    parser.add_argument("--wall-corners", action="store_true", help="Repair unambiguous northwest wall corners")
+    parser.add_argument("--wall-clearance", action="store_true", help="Clear grass overlays within one tile of walls")
     args = parser.parse_args()
     source_root = args.map or args.maps_root
     if source_root.resolve() == args.output.resolve():
@@ -122,7 +155,8 @@ def main():
         for header in sorted(root.glob("*.lotheader")):
             if args.cell and header.stem not in args.cell:
                 continue
-            tasks.append((str(root), str(output), *map(int, header.stem.split("_")), args.upper_terrain_only))
+            tasks.append((str(root), str(output), *map(int, header.stem.split("_")),
+                          args.upper_terrain_only, args.wall_corners, args.wall_clearance))
     if not tasks:
         parser.error("No matching cells")
     if args.skip_cells < 0 or (args.max_cells is not None and args.max_cells < 1):
