@@ -31,15 +31,20 @@ FOREST_OBJECT = "e_riverbirch_1_0"
 
 
 def _tile_for(scene: Scene, x: int, y: int, z: int) -> list[str]:
+    if z > 0 and not any(
+            z in building.floors and building.x <= x < building.x + building.w
+            and building.y <= y < building.y + building.h
+            for building in scene.buildings.values()):
+        return []
     tiles: list[str] = []
     terrain = scene.layers["terrain"].get((x, y), "")
-    if (x, y) in scene.layers["water"]:
+    if z == 0 and (x, y) in scene.layers["water"]:
         tiles.append(WATER)
-    elif terrain == "field":
+    elif z == 0 and terrain == "field":
         tiles.append(GRASS)
         if (x // 2 + y // 2) % 2 == 0:
             tiles.append(FIELD_OBJECT)
-    elif terrain == "forest":
+    elif z == 0 and terrain == "forest":
         tiles.append(GRASS)
         if (x + y) % 2 == 0:
             tiles.append(FOREST_OBJECT)
@@ -69,14 +74,14 @@ def _tile_for(scene: Scene, x: int, y: int, z: int) -> list[str]:
         tiles.append(obj)
     if any(stair.x == x and stair.y == y and stair.z == z for stair in scene.stairs):
         tiles.append(STAIR)
-    if (x, y) in scene.layers["sidewalks"]:
+    if z == 0 and (x, y) in scene.layers["sidewalks"]:
         tiles.append(PAVEMENT)
-    elif (x, y) in scene.layers["roads"]:
+    elif z == 0 and (x, y) in scene.layers["roads"]:
         tiles.append(ROAD)
     elif z == 0 and not any(tile.startswith(("floors_", "blends_", "terrain_", "water_")) for tile in tiles):
         # A prop or wall occupies an object layer and still needs terrain below.
         tiles.insert(0, GRASS)
-    elif not tiles:
+    elif z == 0 and not tiles:
         tiles.append(GRASS)
     return tiles
 
