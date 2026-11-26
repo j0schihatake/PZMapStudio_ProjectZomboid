@@ -21,13 +21,29 @@ def base_tiles(names):
 
 
 def repair_cell(task):
-    source, output, cx, cy = task
+    source, output, cx, cy, upper_terrain_only = task
     source, output = Path(source), Path(output)
     records = list(read_cell_records(source, cx, cy))
     squares = {(x, y, z): names for x, y, z, room, names in records}
     overrides = {}
     counts = Counter()
-    for x, y, z, room, names in records:
+    if upper_terrain_only:
+        _, rooms, _ = read_header_full(source / f"{cx}_{cy}.lotheader")
+        room_levels = {z for name, z, rectangles in rooms}
+        repeated = Counter(z for x, y, z, room, names in records
+                           if z > 0 and room <= 0 and z not in room_levels
+                           and names == squares.get((x, y, 0)))
+        # The legacy writer duplicated a complete 256x256 ground plane into
+        # unused upper levels. Require a nearly complete identical plane and
+        # no declared rooms on that level before deleting any copied record.
+        phantom_levels = {z for z, amount in repeated.items() if amount >= 256 * 256 * .95}
+        for x, y, z, room, names in records:
+            if z in phantom_levels and room <= 0 and names == squares.get((x, y, 0)):
+                overrides[(x, y, z)] = []
+                counts["phantom_upper_squares_removed"] += 1
+        counts["phantom_levels_removed"] = len(phantom_levels)
+    surface_records = () if upper_terrain_only else records
+    for x, y, z, room, names in surface_records:
         chosen = list(names)
         if z == 0 and not base_tiles(names):
             neighbours = Counter()
@@ -68,9 +84,14 @@ def repair_cell(task):
             raise RuntimeError(f"Room/building metadata changed at {cx},{cy}")
         repaired = {(x, y, z): (room, names) for x, y, z, room, names
                     in read_cell_records(output, cx, cy)}
-        if len(repaired) != len(records):
+        expected_count = sum(bool(overrides.get((x, y, z), names)) for x, y, z, room, names in records)
+        if len(repaired) != expected_count:
             raise RuntimeError(f"Square count changed at {cx},{cy}")
         for x, y, z, room, names in records:
+            if overrides.get((x, y, z)) == []:
+                if (x, y, z) in repaired:
+                    raise RuntimeError(f"Phantom square survived at {x},{y},{z}")
+                continue
             if repaired[(x, y, z)] != (room, overrides.get((x, y, z), names)):
                 raise RuntimeError(f"Cell round-trip failed at {x},{y},{z}")
         counts["changed_cells"] += 1
@@ -88,6 +109,8 @@ def main():
     parser.add_argument("--skip-cells", type=int, default=0,
                         help="Resume after this many cells in the sorted input list")
     parser.add_argument("--max-cells", type=int, help="Process one bounded batch")
+    parser.add_argument("--upper-terrain-only", action="store_true",
+                        help="Remove proven complete copies of ground on unused upper levels")
     args = parser.parse_args()
     source_root = args.map or args.maps_root
     if source_root.resolve() == args.output.resolve():
@@ -99,7 +122,7 @@ def main():
         for header in sorted(root.glob("*.lotheader")):
             if args.cell and header.stem not in args.cell:
                 continue
-            tasks.append((str(root), str(output), *map(int, header.stem.split("_"))))
+            tasks.append((str(root), str(output), *map(int, header.stem.split("_")), args.upper_terrain_only))
     if not tasks:
         parser.error("No matching cells")
     if args.skip_cells < 0 or (args.max_cells is not None and args.max_cells < 1):

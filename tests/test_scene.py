@@ -293,6 +293,9 @@ class RewriteTests(unittest.TestCase):
         scene.apply({"op": "build_house", "x": 1, "y": 1, "w": 12, "h": 12,
                      "floors": 1, "rooms": 1})
         self.assertEqual(_tile_for(scene, 5, 5, 1), [])
+        scene.apply({"op": "add_floor", "building": "house-1", "z": 1, "rooms": 1})
+        self.assertTrue(_tile_for(scene, 5, 5, 1))
+        self.assertNotIn(GRASS, _tile_for(scene, 5, 5, 1))
 
     def test_rewrite_preserves_header(self):
         from pzmapstudio.pzlot import read_header_full, rewrite_cell, write_cell, read_cell_records
