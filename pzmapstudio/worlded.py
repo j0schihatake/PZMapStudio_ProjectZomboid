@@ -30,11 +30,14 @@ FIELD_OBJECT = "vegetation_farm_01_40"
 FOREST_OBJECT = "e_riverbirch_1_0"
 
 
-def _tile_for(scene: Scene, x: int, y: int, z: int) -> list[str]:
-    if z > 0 and not any(
+def _tile_for(scene: Scene, x: int, y: int, z: int,
+              has_upper_floor: bool | None = None) -> list[str]:
+    if z > 0 and has_upper_floor is None:
+        has_upper_floor = any(
             z in building.floors and building.x <= x < building.x + building.w
             and building.y <= y < building.y + building.h
-            for building in scene.buildings.values()):
+            for building in scene.buildings.values())
+    if z > 0 and not has_upper_floor:
         return []
     tiles: list[str] = []
     terrain = scene.layers["terrain"].get((x, y), "")
@@ -98,10 +101,18 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
     rooms: list[tuple[str, int, list[tuple[int, int, int, int]]]] = []
     buildings: list[list[int]] = []
     room_for_square: dict[tuple[int, int, int], int] = {}
+    upper_floor_squares: set[tuple[int, int, int]] = set()
     seen_room_rects: set[tuple[int, int, int, int, int]] = set()
     for building in scene.buildings.values():
         ids: list[int] = []
         for z, floor in sorted(building.floors.items()):
+            if z > 0:
+                x0 = max(building.x, scx * CELL - origin_x)
+                x1 = min(building.x + building.w, (scx + 1) * CELL - origin_x)
+                y0 = max(building.y, scy * CELL - origin_y)
+                y1 = min(building.y + building.h, (scy + 1) * CELL - origin_y)
+                upper_floor_squares.update((xx, yy, z)
+                                           for xx in range(x0, x1) for yy in range(y0, y1))
             for room in floor.rooms:
                 rx = room.x - scx * CELL
                 ry = room.y - scy * CELL
@@ -162,7 +173,9 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                     for sy in range(CHUNK):
                         gx = scx * CELL + cx * CHUNK + sx
                         gy = scy * CELL + cy * CHUNK + sy
-                        tiles = _tile_for(scene, gx - origin_x, gy - origin_y, z)
+                        scene_x, scene_y = gx - origin_x, gy - origin_y
+                        tiles = _tile_for(scene, scene_x, scene_y, z,
+                                          has_upper_floor=(scene_x, scene_y, z) in upper_floor_squares)
                         ids = [name_id.get(t, 0) for t in tiles]
                         room = room_for_square.get((cx * CHUNK + sx, cy * CHUNK + sy, z), 0)
                         chunk += struct.pack("<i", 1 + len(ids))
