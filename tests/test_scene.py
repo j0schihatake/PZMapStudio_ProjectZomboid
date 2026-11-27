@@ -289,6 +289,42 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_resumed_coordinator_preserves_later_committed_repairs(self):
+        from tools.finish_surface_passes import commit, STRUCTURE
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from contextlib import redirect_stdout
+        import io
+        message = "cells: completed structural phase"
+        with patch("tools.finish_surface_passes.subprocess.run",
+                   return_value=SimpleNamespace(stdout=message + "\n")):
+            with patch("tools.finish_surface_passes.run") as mutate:
+                with redirect_stdout(io.StringIO()):
+                    commit(STRUCTURE, "omsk-expansion", 2400, 4069, message, 1468)
+                mutate.assert_not_called()
+
+    def test_overlapping_rooms_do_not_guess_missing_owner(self):
+        from pzmapstudio.worlded import export_scene_cell
+        from pzmapstudio.pzlot import rewrite_cell, read_header_full, read_cell_records
+        from tools.restore_missing_rooms import repair
+        from unittest.mock import patch
+        scene = Scene(width=256, height=256)
+        scene.apply({"op": "build_house", "x": 10, "y": 10, "w": 20,
+                     "h": 20, "floors": 1, "rooms": 2})
+        with tempfile.TemporaryDirectory() as folder:
+            source, stripped, output = (Path(folder) / name for name in ("source", "stripped", "output"))
+            export_scene_cell(scene, source, 0, 0)
+            rewrite_cell(source, stripped, 0, 0, {}, strip_rooms=True)
+            (stripped / "0_0.lotheader").write_bytes((source / "0_0.lotheader").read_bytes())
+            header, rooms, buildings = read_header_full(source / "0_0.lotheader")
+            with patch("tools.restore_missing_rooms.read_header_full",
+                       return_value=(header, rooms + [rooms[0]], buildings)):
+                result = repair((str(stripped / "0_0.lotheader"), str(output)))
+            self.assertGreater(result["ambiguous_missing_room_links_preserved"], 0)
+            expected = [(x, y, z, -1 if room == 0 else room, names)
+                        for x, y, z, room, names in read_cell_records(source, 0, 0)]
+            self.assertEqual(list(read_cell_records(output, 0, 0)), expected)
+
     def test_failed_coordinator_does_not_start_another_stage(self):
         from tools.finish_surface_passes import STOP, run, wait_report
         from unittest.mock import patch

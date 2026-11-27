@@ -49,6 +49,13 @@ commits. Stage directories: `surface-structure-20261127`,
 
 ## Required before delivery
 
+- Real SoD2 pilot `Cascade Hills/142_55` has overlapping yard/interior room
+  rectangles. Preserve existing room links there and leave ambiguous missing
+  links unchanged, recording the count. Restore only uniquely owned squares;
+  overlap itself is not grounds to delete rooms or rebuild geometry. The first
+  strict restorer stopped safely on this case; its failed partial SoD2 staging
+  must be rerun before application, never treated as a finished report.
+
 - New defect discovered during native comparison: Omsk sample `100_0` has 476
   declared rooms, but every populated square has room ID -1; the installed
   backup has the same pre-existing defect. Native `31_45` has real room links.

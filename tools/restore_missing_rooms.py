@@ -32,9 +32,12 @@ def repair(task):
             for sx in range(max(0, x), min(256, x + width)):
                 for sy in range(max(0, y), min(256, y + height)):
                     key = level, sx, sy
-                    previous = ownership.setdefault(key, room)
-                    if previous != room:
-                        raise ValueError(f"Ambiguous room rectangles: {source}, {key}")
+                    if key not in ownership:
+                        ownership[key] = room
+                    elif ownership[key] != room:
+                        # Nested yard/interior rooms can overlap in legacy maps.
+                        # Existing links disambiguate them; never guess a new one.
+                        ownership[key] = None
     pack = source.with_name("world_" + source.stem + ".lotpack")
     original = pack.read_bytes()
     data = bytearray(original)
@@ -44,6 +47,7 @@ def repair(task):
         raise ValueError(f"Unexpected chunk count: {source}")
     offsets = struct.unpack_from(f"<{count}q", data, position + 4)
     fixes = []
+    ambiguous_missing = 0
     for chunk, position in enumerate(offsets):
         if position < 0:
             continue
@@ -65,14 +69,18 @@ def repair(task):
                 level = header.low + index // 64
                 x = chunk // 32 * 8 + index % 64 // 8
                 y = chunk % 32 * 8 + index % 8
-                room = ownership.get((level, x, y))
+                key = level, x, y
+                room = ownership.get(key)
+                if key in ownership and room is None:
+                    ambiguous_missing += 1
                 if room is not None:
                     struct.pack_into("<i", data, position + 4, room)
                     fixes.append((position + 4, room))
             index += 1
             position += 4 + size * 4
     if not fixes:
-        return {"cells_validated": 1}
+        return {"cells_validated": 1, **({"ambiguous_missing_room_links_preserved": ambiguous_missing}
+                                       if ambiguous_missing else {})}
     output.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, output / source.name)
     target = output / pack.name
@@ -84,7 +92,8 @@ def repair(task):
         struct.pack_into("<i", checked, position, -1)
     if checked != original or (output / source.name).read_bytes() != source.read_bytes():
         raise ValueError(f"Unexpected payload/header modification: {source}")
-    return {"cells_validated": 1, "cells_repaired": 1, "missing_room_links_restored": len(fixes)}
+    return {"cells_validated": 1, "cells_repaired": 1, "missing_room_links_restored": len(fixes),
+            "ambiguous_missing_room_links_preserved": ambiguous_missing}
 
 
 def main():

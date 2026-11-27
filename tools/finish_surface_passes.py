@@ -51,6 +51,20 @@ def commit(staging, mod, start, stop, message, changed):
     if not changed:
         return
     with GIT_LOCK:
+        # A resumed run must not overwrite later repairs with an older stage.
+        # Successful phase commits in HEAD's ancestry are the durable journal.
+        aliases = [message]
+        if staging == UNDERLAYS and mod == "omsk-expansion" and start == 0 and stop == 2400:
+            aliases.append("cells: restore 86341 solid ground underlays in Omsk cells 0-2399")
+        repository = ROOT.parent / "KnoxMap-dev"
+        history = subprocess.run(
+            ["git", f"--git-dir={repository / 'cells-local.git'}",
+             f"--work-tree={repository / 'dist'}", "log", "--format=%s", "--fixed-strings",
+             *[f"--grep={alias}" for alias in aliases]],
+            cwd=ROOT, check=True, capture_output=True, text=True)
+        if any(line in aliases for line in history.stdout.splitlines()):
+            print(json.dumps({"already_committed": message}), flush=True)
+            return
         run("tools/commit_surface_batch.py", "--repository", "../KnoxMap-dev",
             "--staging", staging, "--mod", mod, "--start", start,
             "--stop", stop, "--message", message)
