@@ -36,6 +36,12 @@ commits. Stage directories: `surface-structure-20261127`,
 
 ## Required before delivery
 
+- New defect discovered during native comparison: Omsk sample `100_0` has 476
+  declared rooms, but every populated square has room ID -1; the installed
+  backup has the same pre-existing defect. Native `31_45` has real room links.
+  Restore only missing (-1) links to unique existing header room rectangles;
+  preserve all tile stacks, headers and nonnegative room IDs. Test with an
+  exported house whose room links were deliberately stripped before applying.
 - Confirm all detached jobs completed without tracebacks and both `finished`
   entries are in `finish-passes.log`.
 - Audit any residual upper records: declared rooms on upper floors are absent

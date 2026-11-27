@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STRUCTURE = ROOT / "examples/surface-structure-20261127"
 UNDERLAYS = ROOT / "examples/room-underlays-20261128"
 EDGES = ROOT / "examples/edge-foliage-20261128"
+ROOMS = ROOT / "examples/missing-rooms-20261128"
 GIT_LOCK = threading.Lock()
 
 
@@ -65,6 +66,14 @@ def finish(mod, start, stop):
         commit(UNDERLAYS, mod, first, last,
                f"cells: validate rooms and restore solid ground bases, {mod} [{first},{last})",
                result.get("cells_repaired", 0))
+    path = ROOMS / f"missing-rooms-{mod}-0-{stop}.json"
+    if not path.exists():
+        run("tools/restore_missing_rooms.py", "--mod", mod, "--output", ROOMS,
+            "--workers", 2)
+    result = wait_report(path, {"mod": mod, "start": 0, "stop": stop,
+                               "cells_validated": stop})
+    commit(ROOMS, mod, 0, stop, f"cells: restore missing links to declared rooms, {mod}",
+           result.get("cells_repaired", 0))
     path = EDGES / f"edge-report-{mod}-0-{stop}.json"
     if not path.exists():
         run("tools/repair_edge_foliage.py", "--mod", mod, "--output", EDGES,

@@ -289,6 +289,27 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_restore_missing_room_links_matches_original_export(self):
+        from pzmapstudio.worlded import export_scene_cell
+        from pzmapstudio.pzlot import rewrite_cell, read_cell_records
+        from tools.restore_missing_rooms import repair
+        scene = Scene(width=256, height=256)
+        scene.apply({"op": "build_house", "x": 10, "y": 10, "w": 20,
+                     "h": 20, "floors": 2, "rooms": 2})
+        with tempfile.TemporaryDirectory() as folder:
+            original, stripped, output = (Path(folder) / name for name in ("original", "stripped", "output"))
+            export_scene_cell(scene, original, 0, 0)
+            rewrite_cell(original, stripped, 0, 0, {}, strip_rooms=True)
+            (stripped / "0_0.lotheader").write_bytes((original / "0_0.lotheader").read_bytes())
+            result = repair((str(stripped / "0_0.lotheader"), str(output)))
+            self.assertGreater(result["missing_room_links_restored"], 0)
+            self.assertEqual(list(read_cell_records(original, 0, 0)),
+                             list(read_cell_records(output, 0, 0)))
+            untouched = Path(folder) / "untouched"
+            self.assertEqual(repair((str(output / "0_0.lotheader"), str(untouched))),
+                             {"cells_validated": 1})
+            self.assertFalse(untouched.exists())
+
     def test_restore_transparent_ground_underlay_preserves_overlay(self):
         from pzmapstudio.pzlot import write_cell, rewrite_cell, read_cell_records
         from tools.repair_room_ids import repair
