@@ -14,9 +14,16 @@ finished results into both Workshop update folders, without new backups.
 - Mod metadata synchronized across root/common/42 (`9a58d32` in cell Git).
 - Correct Workshop descriptions, counts, dependencies and existing item IDs
   are versioned in `../KnoxMap-dev/release` (project commit `418c650`).
-- Nine targeted editor tests pass, including transparent terrain underlays,
+- Ten targeted editor tests pass, including transparent terrain underlays,
   cross-cell wall clearance, header preservation and room references.
 - Editor implementations: `270dc60`; sequential completion: `65c33ba`.
+- Missing room-link restoration: `78003ac`; a real Omsk `100_0` pilot restored
+  9,716 links in staging, and the stripped two-storey fixture exactly matches
+  its original export after repair. The coordinator now restores links after
+  underlays and before edge foliage, automatically committing each result.
+- Omsk underlay range `[0,2400)` is applied and committed as `5b50692`:
+  86,341 solid bases restored, 369 changed files. Its later coordinator commit
+  will correctly be a no-op. Do not reapply older surface stages to that range.
 
 ## Running
 
@@ -27,8 +34,9 @@ All jobs were detached; do not start duplicates. Logs are beneath
 - `sod2-expansion/pass-3000-5658.log`
 - `omsk-expansion/underlays-0-2400.log`
 - `finish-passes.log` — waits for verified final reports, then commits each
-  structural range, validates/fixes every room and solid ground base, commits,
-  clears facade plants at cell borders, commits. It never installs or uploads.
+  structural range, validates/fixes solid ground bases and legacy room IDs,
+  commits, restores missing header-based room links, commits, clears facade
+  plants at cell borders, commits. It never installs or uploads.
 
 The sequential worker uses existing repair tools and serializes cell Git
 commits. Stage directories: `surface-structure-20261127`,
@@ -44,9 +52,10 @@ commits. Stage directories: `surface-structure-20261127`,
   exported house whose room links were deliberately stripped before applying.
 - Confirm all detached jobs completed without tracebacks and both `finished`
   entries are in `finish-passes.log`.
-- Audit any residual upper records: declared rooms on upper floors are absent
-  in all nine SoD2 regions; a few unmatched records survive the conservative
-  plane removal and must be inspected before deciding whether to remove them.
+- Upper audit of the first 800 SoD2 cells found exactly two remaining upper
+  records, at Cascade Hills `152_55` and `152_65`. Each is a carpet/wall landing
+  directly above a stair tile at ground level. Preserve these, not ghost planes.
+  Review aggregate remaining counts in later ranges for similar landings.
 - Inspect representative final native renders: wall continuity, ground under
   objects, no tall facade grass, countryside density comparable with vanilla.
   Existing `examples/surface-repair-20261127/omsk-final-clearance.png` is a
@@ -70,7 +79,7 @@ commits. Stage directories: `surface-structure-20261127`,
 No in-game test has been performed for these map repairs. Existing saves retain
 their already-generated cells. One unrelated pre-existing full-suite failure,
 `SceneTests.test_road_and_fence`, expects the old sidewalk width (160 versus the
-current 480); the nine targeted repair tests are green.
+  current 480); the ten targeted repair tests are green.
 
 Unrelated dirty files in the editor (`cli.py`, `overlay_late_roads.py`,
 `repair_prop_ground.py`, `repair_object_ground.py`) and untracked project files
