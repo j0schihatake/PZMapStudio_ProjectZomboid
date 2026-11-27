@@ -1,0 +1,71 @@
+# Surface repair checkpoint — 2026-11-28
+
+Scope: Omsk Expansion (4,069 cells) and SoD2Maps (5,658 cells). No publication,
+no save edits, no game-launch script changes. The user requests copying the
+finished results into both Workshop update folders, without new backups.
+
+## Completed and checked offline
+
+- First surface pass across all 9,727 cells: props have ground, horizontal
+  generic walls are oriented, deterministic grass thinning preserves gardens.
+- All ten binary paper maps align with the actual 256-tile compiled cells.
+- Structural passes committed in `../KnoxMap-dev/cells-local.git`:
+  Omsk `[0,2400)`, SoD2 `[0,3000)`; most recent range commits `7659f99`, `6ea4bc7`.
+- Mod metadata synchronized across root/common/42 (`9a58d32` in cell Git).
+- Correct Workshop descriptions, counts, dependencies and existing item IDs
+  are versioned in `../KnoxMap-dev/release` (project commit `418c650`).
+- Nine targeted editor tests pass, including transparent terrain underlays,
+  cross-cell wall clearance, header preservation and room references.
+- Editor implementations: `270dc60`; sequential completion: `65c33ba`.
+
+## Running
+
+All jobs were detached; do not start duplicates. Logs are beneath
+`examples/surface-structure-20261127/`:
+
+- `omsk-expansion/pass-2400-4069.log`
+- `sod2-expansion/pass-3000-5658.log`
+- `omsk-expansion/underlays-0-2400.log`
+- `finish-passes.log` — waits for verified final reports, then commits each
+  structural range, validates/fixes every room and solid ground base, commits,
+  clears facade plants at cell borders, commits. It never installs or uploads.
+
+The sequential worker uses existing repair tools and serializes cell Git
+commits. Stage directories: `surface-structure-20261127`,
+`room-underlays-20261128`, `edge-foliage-20261128` under `examples/`.
+
+## Required before delivery
+
+- Confirm all detached jobs completed without tracebacks and both `finished`
+  entries are in `finish-passes.log`.
+- Audit any residual upper records: declared rooms on upper floors are absent
+  in all nine SoD2 regions; a few unmatched records survive the conservative
+  plane removal and must be inspected before deciding whether to remove them.
+- Inspect representative final native renders: wall continuity, ground under
+  objects, no tall facade grass, countryside density comparable with vanilla.
+  Existing `examples/surface-repair-20261127/omsk-final-clearance.png` is a
+  checked residential sample; `vanilla-residential-reference.png` actually
+  depicts a commercial block, so do not treat it as a residential comparison.
+- Review 21 cross-map road/pavement edge mismatches before claiming every road
+  joins; the combined own+vanilla land-cell graph is connected, with no enclosed
+  missing own cells and no overlapping cells. Actual empty ground records are
+  being filled by terrain continuation, not invented filler cells.
+- Copy verified final dist contents with replacement into:
+  `~/Zomboid/Workshop/OmskExpansion/Contents/mods/OmskExpansion` and
+  `~/Zomboid/Workshop/SoD2Maps/Contents/mods/SoD2Maps`.
+  Copy matching `release/<name>/workshop.txt` to each Workshop folder.
+  Keep existing previews and item IDs. Do not publish; the user will update.
+- Also update installed Steam copies if delivering the playable version:
+  Workshop item IDs `3842859537` and `3842926172`, under
+  `steamapps/workshop/content/108600/`, with matching mod folder names.
+- Do not create new backup copies. Older backups already exist; no request to
+  delete them has been made. Local cell Git holds the completed passes.
+
+No in-game test has been performed for these map repairs. Existing saves retain
+their already-generated cells. One unrelated pre-existing full-suite failure,
+`SceneTests.test_road_and_fence`, expects the old sidewalk width (160 versus the
+current 480); the nine targeted repair tests are green.
+
+Unrelated dirty files in the editor (`cli.py`, `overlay_late_roads.py`,
+`repair_prop_ground.py`, `repair_object_ground.py`) and untracked project files
+(`.gitattributes`, `later-omsk/`, `later-sod/`) belong to earlier work; preserve.
