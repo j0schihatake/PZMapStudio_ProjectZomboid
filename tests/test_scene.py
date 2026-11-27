@@ -289,6 +289,18 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_failed_coordinator_does_not_start_another_stage(self):
+        from tools.finish_surface_passes import STOP, run, wait_report
+        from unittest.mock import patch
+        self.addCleanup(STOP.clear)
+        STOP.set()
+        with patch("tools.finish_surface_passes.subprocess.run") as child:
+            with self.assertRaises(RuntimeError):
+                run("tools/repair_room_ids.py")
+            child.assert_not_called()
+        with self.assertRaises(RuntimeError):
+            wait_report(Path("not-a-real-repair-report.json"), {})
+
     def test_repair_coordinator_accepts_path_arguments(self):
         from tools.finish_surface_passes import run, ROOT
         from unittest.mock import patch

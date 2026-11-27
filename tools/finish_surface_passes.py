@@ -23,6 +23,8 @@ STOP = threading.Event()
 
 
 def wait_report(path, expected, timeout=12 * 3600):
+    if STOP.is_set():
+        raise RuntimeError("Another dependent repair stage failed")
     deadline = time.monotonic() + timeout
     while not path.exists():
         if STOP.is_set():
@@ -38,6 +40,8 @@ def wait_report(path, expected, timeout=12 * 3600):
 
 
 def run(*args):
+    if STOP.is_set():
+        raise RuntimeError("Another dependent repair stage failed")
     arguments = list(map(str, args))
     print(json.dumps({"command": arguments}), flush=True)
     subprocess.run([sys.executable, "-B", *arguments], cwd=ROOT, check=True)
@@ -96,7 +100,8 @@ def main():
         try:
             for future in as_completed(futures):
                 future.result()
-        except BaseException:
+        except BaseException as error:
+            print(json.dumps({"failed": repr(error)}), flush=True)
             STOP.set()
             raise
     print("STAGED REPAIR COMPLETE — visual review and installation still required", flush=True)
