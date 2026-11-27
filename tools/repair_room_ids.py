@@ -28,6 +28,7 @@ def scan_rooms(data, header):
     offsets = struct.unpack_from(f"<{count}q", data, position + 4)
     squares_per_chunk = (header.high - header.low + 1) * 64
     references = []
+    ground_squares = 0
     for offset in offsets:
         if offset < 0:
             continue
@@ -48,9 +49,11 @@ def scan_rooms(data, header):
                 raise ValueError("Invalid negative room reference")
             if room >= 0:
                 references.append((offset + 4, room, header.low + index // 64))
+            if size > 1 and header.low + index // 64 == 0:
+                ground_squares += 1
             offset += 4 + size * 4
             index += 1
-    return references
+    return references, ground_squares
 
 
 def repair(task):
@@ -60,7 +63,9 @@ def repair(task):
     header, rooms, buildings = read_header_full(source)
     pack = source.with_name("world_" + source.stem + ".lotpack")
     data = bytearray(pack.read_bytes())
-    references = scan_rooms(data, header)
+    references, ground_squares = scan_rooms(data, header)
+    if ground_squares != 256 * 256:
+        raise ValueError(f"Ground coverage incomplete in {source}: {ground_squares} squares")
     invalid = sum(room >= len(rooms) for offset, room, level in references)
     if not invalid:
         if any(rooms[room][1] != level for offset, room, level in references):
@@ -74,7 +79,9 @@ def repair(task):
         if corrected >= 0 and rooms[corrected][1] != level:
             raise ValueError(f"Legacy room level mismatch in {source}")
         struct.pack_into("<i", data, offset, corrected)
-    checked = scan_rooms(data, header)
+    checked, checked_ground = scan_rooms(data, header)
+    if checked_ground != ground_squares:
+        raise ValueError(f"Ground coverage changed in {source}")
     if any(room >= len(rooms) or rooms[room][1] != level for offset, room, level in checked):
         raise ValueError(f"Repaired room validation failed in {source}")
     output.mkdir(parents=True, exist_ok=True)

@@ -376,12 +376,11 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
     (out / f"world_{cell_x}_{cell_y}.lotpack").write_bytes(bytes(pack))
 
 
-def read_edge_roads(map_dir: str | Path, cell_x: int, cell_y: int,
-                    side: str) -> set[int]:
-    """Read road positions on one cell edge without scanning the whole cell.
-
-    Returns the coordinate along the edge (y for west/east, x for north/south).
-    """
+def read_edge_records(map_dir: str | Path, cell_x: int, cell_y: int,
+                      side: str, level: int | None = None):
+    """Yield tile stacks on one cell border in world coordinates."""
+    if side not in ("west", "east", "north", "south"):
+        raise ValueError("Unknown cell border")
     folder = Path(map_dir)
     header = read_header(folder / f"{cell_x}_{cell_y}.lotheader")
     data = (folder / f"world_{cell_x}_{cell_y}.lotpack").read_bytes()
@@ -392,14 +391,14 @@ def read_edge_roads(map_dir: str | Path, cell_x: int, cell_y: int,
     offsets = struct.unpack_from(f"<{n}q", data, pos)
     chunks_x = range(0, 1) if side == "west" else range(CHUNKS - 1, CHUNKS) if side == "east" else range(CHUNKS)
     chunks_y = range(0, 1) if side == "north" else range(CHUNKS - 1, CHUNKS) if side == "south" else range(CHUNKS)
-    found: set[int] = set()
+    high = header.high if level is None else min(header.high, level)
     for cx in chunks_x:
         for cy in chunks_y:
             p = offsets[cx * CHUNKS + cy]
             if p < 0:
                 continue
             skip = 0
-            for z in range(header.low, header.high + 1):
+            for z in range(header.low, high + 1):
                 for sx in range(CHUNK):
                     for sy in range(CHUNK):
                         if skip > 0:
@@ -412,21 +411,24 @@ def read_edge_roads(map_dir: str | Path, cell_x: int, cell_y: int,
                             p += 4
                             skip -= 1
                             continue
-                        p += 4  # room id
+                        room = struct.unpack_from("<i", data, p)[0]
+                        p += 4
                         if count <= 1:
                             continue
                         ids = struct.unpack_from(f"<{count - 1}i", data, p)
                         p += 4 * (count - 1)
                         names = [header.names[i] for i in ids if 0 <= i < len(header.names)]
-                        if not any(("street" in n or "road" in n or "asphalt" in n) for n in names):
+                        if not names or (level is not None and z != level):
                             continue
                         lx, ly = cx * CHUNK + sx, cy * CHUNK + sy
-                        if side == "west" and lx == 0:
-                            found.add(ly)
-                        elif side == "east" and lx == 255:
-                            found.add(ly)
-                        elif side == "north" and ly == 0:
-                            found.add(lx)
-                        elif side == "south" and ly == 255:
-                            found.add(lx)
-    return found
+                        if ((side == "west" and lx == 0) or (side == "east" and lx == CELL - 1)
+                                or (side == "north" and ly == 0) or (side == "south" and ly == CELL - 1)):
+                            yield cell_x * CELL + lx, cell_y * CELL + ly, z, room, names
+
+
+def read_edge_roads(map_dir: str | Path, cell_x: int, cell_y: int,
+                    side: str) -> set[int]:
+    """Read road positions along a cell edge, including elevated crossings."""
+    return {(y - cell_y * CELL) if side in ("west", "east") else (x - cell_x * CELL)
+            for x, y, z, room, names in read_edge_records(map_dir, cell_x, cell_y, side)
+            if any("street" in name or "road" in name or "asphalt" in name for name in names)}

@@ -276,6 +276,16 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_edge_records_use_world_coordinates(self):
+        from pzmapstudio.pzlot import read_edge_records, read_edge_roads, write_cell
+        with tempfile.TemporaryDirectory() as folder:
+            write_cell(folder, 1, 2, {(0, 3): "floors_exterior_street_01_16"},
+                       fallback="floors_exterior_natural_01_16")
+            edge = list(read_edge_records(folder, 1, 2, "west", level=0))
+            self.assertEqual(len(edge), 256)
+            self.assertTrue(all(x == 256 and 512 <= y < 768 and z == 0 for x, y, z, room, names in edge))
+            self.assertEqual(read_edge_roads(folder, 1, 2, "west"), {3})
+
     def test_export_room_references_match_header(self):
         from pzmapstudio.worlded import export_scene_cell
         from pzmapstudio.pzlot import read_header_full, read_cell_records
