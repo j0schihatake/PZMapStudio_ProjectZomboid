@@ -27,6 +27,11 @@ finished results into both Workshop update folders, without new backups.
 
 ## Running
 
+Coordinator regression found before applying the final Omsk batch: JSON logging
+did not stringify Path arguments. Fix includes a subprocess mock regression and
+fail-fast propagation across the two waiting mod threads. Structural data and
+earlier commits were unaffected.
+
 All jobs were detached; do not start duplicates. Logs are beneath
 `examples/surface-structure-20261127/`:
 

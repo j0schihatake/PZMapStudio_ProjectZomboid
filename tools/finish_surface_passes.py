@@ -5,7 +5,7 @@ Run from PZMapStudio. Existing surface workers must finish their reports first.
 Each dependent stage reads the previous committed result, so staged full cells
 cannot accidentally undo another repair. Git mutations are serialized.
 """
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 from pathlib import Path
 import subprocess
@@ -19,14 +19,17 @@ UNDERLAYS = ROOT / "examples/room-underlays-20261128"
 EDGES = ROOT / "examples/edge-foliage-20261128"
 ROOMS = ROOT / "examples/missing-rooms-20261128"
 GIT_LOCK = threading.Lock()
+STOP = threading.Event()
 
 
 def wait_report(path, expected, timeout=12 * 3600):
     deadline = time.monotonic() + timeout
     while not path.exists():
+        if STOP.is_set():
+            raise RuntimeError("Another dependent repair stage failed")
         if time.monotonic() >= deadline:
             raise TimeoutError(f"Missing successful report: {path}")
-        time.sleep(30)
+        STOP.wait(30)
     report = json.loads(path.read_text())
     for key, value in expected.items():
         if report.get(key) != value:
@@ -35,8 +38,9 @@ def wait_report(path, expected, timeout=12 * 3600):
 
 
 def run(*args):
-    print(json.dumps({"command": list(args)}), flush=True)
-    subprocess.run([sys.executable, "-B", *map(str, args)], cwd=ROOT, check=True)
+    arguments = list(map(str, args))
+    print(json.dumps({"command": arguments}), flush=True)
+    subprocess.run([sys.executable, "-B", *arguments], cwd=ROOT, check=True)
 
 
 def commit(staging, mod, start, stop, message, changed):
@@ -89,8 +93,12 @@ def main():
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(finish, "omsk-expansion", 2400, 4069),
                    pool.submit(finish, "sod2-expansion", 3000, 5658)]
-        for future in futures:
-            future.result()
+        try:
+            for future in as_completed(futures):
+                future.result()
+        except BaseException:
+            STOP.set()
+            raise
     print("STAGED REPAIR COMPLETE — visual review and installation still required", flush=True)
 
 

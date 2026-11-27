@@ -289,6 +289,19 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_repair_coordinator_accepts_path_arguments(self):
+        from tools.finish_surface_passes import run, ROOT
+        from unittest.mock import patch
+        from contextlib import redirect_stdout
+        import io
+        import sys
+        with patch("tools.finish_surface_passes.subprocess.run") as child:
+            with redirect_stdout(io.StringIO()) as output:
+                run("tools/commit_surface_batch.py", "--staging", Path("stage"))
+        self.assertIn('"stage"', output.getvalue())
+        child.assert_called_once_with([sys.executable, "-B", "tools/commit_surface_batch.py",
+                                       "--staging", "stage"], cwd=ROOT, check=True)
+
     def test_restore_missing_room_links_matches_original_export(self):
         from pzmapstudio.worlded import export_scene_cell
         from pzmapstudio.pzlot import rewrite_cell, read_cell_records
