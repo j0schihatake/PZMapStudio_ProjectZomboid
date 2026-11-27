@@ -11,13 +11,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pzmapstudio.pzlot import read_cell_records, read_header_full, rewrite_cell
+from pzmapstudio.tile_surfaces import full_floor_names, surface_seed
 
 GENERIC_WALL = "walls_commercial_01_48"
 GRASS = "floors_exterior_natural_01_16"
 
 
 def base_tiles(names):
-    return [n for n in names if n.startswith(("floors_", "blends_natural_", "blends_street_", "water_"))]
+    return full_floor_names(names)
 
 
 def repair_cell(task):
@@ -40,7 +41,9 @@ def repair_cell(task):
             x, y, z = key
             nearby = Counter()
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nearby.update(base_tiles(squares.get((x + dx, y + dy, 0), []))[-1:])
+                seed = surface_seed(squares.get((x + dx, y + dy, 0), []))
+                if seed:
+                    nearby[seed] += 1
             if nearby:
                 surfaces[key] = nearby.most_common(1)[0][0]
                 queue.append(key)

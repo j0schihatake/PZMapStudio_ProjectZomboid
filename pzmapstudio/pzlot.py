@@ -276,7 +276,8 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
                  cell_x: int, cell_y: int,
                  overrides: dict[tuple[int, int, int], list[str]],
                  strip_rooms: bool = False,
-                 new_room_ids: dict[tuple[int, int, int], int] | None = None) -> None:
+                 new_room_ids: dict[tuple[int, int, int], int] | None = None,
+                 legacy_room_ids: bool = False) -> None:
     """Rewrite tile stacks while preserving the source room/building metadata.
 
     Overrides can replace, remove or add squares. New squares are outside
@@ -314,6 +315,8 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         ids = [name_id[name] for name in chosen if name in name_id]
         if not ids:
             continue
+        if legacy_room_ids and room >= 0:
+            room -= 1
         if strip_rooms:
             room = -1
         lx, ly = wx - cell_x * CELL, wy - cell_y * CELL
@@ -327,6 +330,8 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
             raise ValueError(f"New square lies outside the source cell: {(wx, wy, z)}")
         ids = [name_id[name] for name in chosen]
         room = -1 if strip_rooms else (new_room_ids or {}).get((wx, wy, z), -1)
+        if legacy_room_ids and room >= 0:
+            room -= 1
         records.setdefault((lx // CHUNK, ly // CHUNK), []).append(
             (z, lx % CHUNK, ly % CHUNK, [room] + ids))
     chunks: dict[tuple[int, int], bytes] = {}

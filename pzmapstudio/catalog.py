@@ -92,6 +92,13 @@ def _read_tiles(media: Path, catalog: Catalog) -> None:
     catalog.sources["tiles"] = f"{found} names from {folder}"
 
 
+def read_tile_properties(path: str | Path) -> dict[str, dict[str, str]]:
+    """Read the flags and materials assigned to each named game tile."""
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    return {name: dict(re.findall(r"^[ \t]*(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$", body, re.M))
+            for name, body in re.findall(r"// (\S+)\s*\n\s*tile\s*\{(.*?)\n\s*\}", text, re.S)}
+
+
 def _read_items(media: Path, catalog: Catalog) -> None:
     found = 0
     for path in sorted((media / "scripts").rglob("*.txt")):

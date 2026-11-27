@@ -242,6 +242,19 @@ class PzLotTests(unittest.TestCase):
 
 
 class CatalogTests(unittest.TestCase):
+    def test_transparent_ground_overlay_needs_full_base(self):
+        from pzmapstudio.tile_surfaces import full_floor_names, surface_seed
+        with tempfile.TemporaryDirectory() as folder:
+            definitions = Path(folder) / "test.tiles.txt"
+            definitions.write_text(
+                "// blends_natural_01_16\ntile\n{\n solidfloor = \n FloorMaterial = Grass_Dark\n}\n"
+                "// blends_natural_01_17\ntile\n{\n FloorOverlay = \n FloorMaterial = Grass_Dark\n}\n")
+            self.assertEqual(full_floor_names(["blends_natural_01_17"], definitions=definitions), [])
+            self.assertEqual(surface_seed(["blends_natural_01_17"], definitions=definitions),
+                             "blends_natural_01_16")
+            self.assertEqual(full_floor_names(["blends_natural_01_016"], definitions=definitions),
+                             ["blends_natural_01_016"])
+
     def test_catalog_parser(self):
         with tempfile.TemporaryDirectory() as td:
             media = Path(td) / "media"
@@ -276,6 +289,46 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_restore_transparent_ground_underlay_preserves_overlay(self):
+        from pzmapstudio.pzlot import write_cell, rewrite_cell, read_cell_records
+        from tools.repair_room_ids import repair
+        from pzmapstudio.tile_surfaces import full_floor_names
+        with tempfile.TemporaryDirectory() as folder:
+            raw, source, output = (Path(folder) / name for name in ("raw", "source", "output"))
+            write_cell(raw, 0, 0, {}, fallback="floors_exterior_natural_01_16")
+            overlay = "blends_natural_01_17"
+            rewrite_cell(raw, source, 0, 0, {(4, 5, 0): [overlay]})
+            result = repair((str(source / "0_0.lotheader"), str(output), True))
+            self.assertEqual(result["ground_underlays_restored"], 1)
+            records = {(x, y, z): (room, names) for x, y, z, room, names
+                       in read_cell_records(output, 0, 0)}
+            room, names = records[(4, 5, 0)]
+            self.assertEqual(room, -1)
+            self.assertEqual(names[-1], overlay)
+            self.assertTrue(full_floor_names(names))
+            self.assertEqual(len(records), 256 * 256)
+
+    def test_wall_clearance_crosses_cell_border(self):
+        from pzmapstudio.pzlot import write_cell, rewrite_cell, read_cell_records
+        from tools.repair_edge_foliage import repair, set_owners
+        ground = "floors_exterior_natural_01_16"
+        grass = "blends_grassoverlays_01_16"
+        self.addCleanup(set_owners, {})
+        with tempfile.TemporaryDirectory() as folder:
+            raw, source, output = (Path(folder) / name for name in ("raw", "source", "output"))
+            write_cell(raw, 0, 0, {}, fallback=ground)
+            write_cell(raw, 1, 0, {}, fallback=ground)
+            rewrite_cell(raw, source, 0, 0,
+                         {(255, 5, 0): [ground, "walls_commercial_01_48"]})
+            rewrite_cell(raw, source, 1, 0,
+                         {(256, 5, 0): [ground, grass], (256, 20, 0): [ground, grass]})
+            set_owners({(0, 0): str(source), (1, 0): str(source)})
+            result = repair((str(source), str(output), 1, 0))
+            self.assertEqual(result["edge_plant_tiles_removed"], 1)
+            tiles = {(x, y, z): names for x, y, z, room, names in read_cell_records(output, 1, 0)}
+            self.assertEqual(tiles[(256, 5, 0)], [ground])
+            self.assertIn(grass, tiles[(256, 20, 0)])
+
     def test_edge_records_use_world_coordinates(self):
         from pzmapstudio.pzlot import read_edge_records, read_edge_roads, write_cell
         with tempfile.TemporaryDirectory() as folder:
