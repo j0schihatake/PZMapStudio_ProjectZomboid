@@ -30,6 +30,13 @@ FIELD_OBJECT = "vegetation_farm_01_40"
 FOREST_OBJECT = "e_riverbirch_1_0"
 
 
+def _vegetation_allowed(scene: Scene, x: int, y: int) -> bool:
+    if any((x, y) in scene.layers[layer] for layer in ("floors", "roads", "sidewalks", "water")):
+        return False
+    return not any((x + dx, y + dy) in scene.layers["walls"]
+                   for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+
 def _tile_for(scene: Scene, x: int, y: int, z: int,
               has_upper_floor: bool | None = None) -> list[str]:
     if z > 0 and has_upper_floor is None:
@@ -45,11 +52,11 @@ def _tile_for(scene: Scene, x: int, y: int, z: int,
         tiles.append(WATER)
     elif z == 0 and terrain == "field":
         tiles.append(GRASS)
-        if (x // 2 + y // 2) % 2 == 0:
+        if (x // 2 + y // 2) % 2 == 0 and _vegetation_allowed(scene, x, y):
             tiles.append(FIELD_OBJECT)
     elif z == 0 and terrain == "forest":
         tiles.append(GRASS)
-        if (x + y) % 2 == 0:
+        if (x + y) % 2 == 0 and _vegetation_allowed(scene, x, y):
             tiles.append(FOREST_OBJECT)
     if (x, y) in scene.layers["floors"]:
         tiles.append(FLOOR)
@@ -73,7 +80,8 @@ def _tile_for(scene: Scene, x: int, y: int, z: int,
         tiles.append(DOOR)
     elif obj.startswith("building:"):
         pass
-    elif obj:
+    elif obj and (not obj.startswith(("blends_grassoverlays_", "vegetation_farm_01_", "vegetation_foliage_"))
+                  or _vegetation_allowed(scene, x, y)):
         tiles.append(obj)
     if any(stair.x == x and stair.y == y and stair.z == z for stair in scene.stairs):
         tiles.append(STAIR)
@@ -132,7 +140,7 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                 ids.append(room_id)
                 for yy in range(rect[1], rect[1] + rect[3]):
                     for xx in range(rect[0], rect[0] + rect[2]):
-                        room_for_square[(xx, yy, z)] = room_id + 1
+                        room_for_square[(xx, yy, z)] = room_id
         if ids:
             buildings.append(ids)
     names = [GRASS, ROAD, PAVEMENT, FLOOR, WALL, WALL_NORTH, WALL_NORTHWEST, DOOR, STAIR, WATER, FIELD_OBJECT, FOREST_OBJECT]
@@ -177,7 +185,7 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                         tiles = _tile_for(scene, scene_x, scene_y, z,
                                           has_upper_floor=(scene_x, scene_y, z) in upper_floor_squares)
                         ids = [name_id.get(t, 0) for t in tiles]
-                        room = room_for_square.get((cx * CHUNK + sx, cy * CHUNK + sy, z), 0)
+                        room = room_for_square.get((cx * CHUNK + sx, cy * CHUNK + sy, z), -1)
                         chunk += struct.pack("<i", 1 + len(ids))
                         chunk += struct.pack("<i", room)
                         chunk += struct.pack(f"<{len(ids)}i", *ids)

@@ -197,7 +197,7 @@ def write_cell(out_dir: str | Path, cell_x: int, cell_y: int,
                         wx = cx * CHUNK + x
                         wy = cy * CHUNK + y
                         tile = tiles.get((wx, wy), fallback)
-                        chunk += struct.pack("<iii", 2, 0, name_id[tile])
+                        chunk += struct.pack("<iii", 2, -1, name_id[tile])
             chunks.append(bytes(chunk))
     base = 4 + 4 + 4 + CHUNKS * CHUNKS * 8
     offsets = []
@@ -315,7 +315,7 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         if not ids:
             continue
         if strip_rooms:
-            room = 0
+            room = -1
         lx, ly = wx - cell_x * CELL, wy - cell_y * CELL
         cx, cy = lx // CHUNK, ly // CHUNK
         records.setdefault((cx, cy), []).append((z, lx % CHUNK, ly % CHUNK, [room] + ids))
@@ -326,7 +326,7 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         if not (0 <= lx < CELL and 0 <= ly < CELL and header.low <= z <= header.high):
             raise ValueError(f"New square lies outside the source cell: {(wx, wy, z)}")
         ids = [name_id[name] for name in chosen]
-        room = 0 if strip_rooms else (new_room_ids or {}).get((wx, wy, z), -1)
+        room = -1 if strip_rooms else (new_room_ids or {}).get((wx, wy, z), -1)
         records.setdefault((lx // CHUNK, ly // CHUNK), []).append(
             (z, lx % CHUNK, ly % CHUNK, [room] + ids))
     chunks: dict[tuple[int, int], bytes] = {}

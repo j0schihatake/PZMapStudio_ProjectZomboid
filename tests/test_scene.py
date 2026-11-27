@@ -276,8 +276,26 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_export_room_references_match_header(self):
+        from pzmapstudio.worlded import export_scene_cell
+        from pzmapstudio.pzlot import read_header_full, read_cell_records
+        scene = Scene(width=256, height=256)
+        scene.apply({"op": "build_house", "x": 10, "y": 10, "w": 20, "h": 20,
+                     "floors": 2, "rooms": 2})
+        with tempfile.TemporaryDirectory() as folder:
+            export_scene_cell(scene, folder, 0, 0)
+            _, rooms, _ = read_header_full(Path(folder) / "0_0.lotheader")
+            outside = False
+            for x, y, z, room, names in read_cell_records(folder, 0, 0):
+                if room == -1:
+                    outside = True
+                    continue
+                self.assertTrue(0 <= room < len(rooms))
+                self.assertEqual(rooms[room][1], z)
+            self.assertTrue(outside)
+
     def test_ground_below_props_and_wall_direction(self):
-        from pzmapstudio.worlded import _tile_for, GRASS, WALL, WALL_NORTH, WALL_NORTHWEST
+        from pzmapstudio.worlded import _tile_for, GRASS, WALL, WALL_NORTH, WALL_NORTHWEST, FOREST_OBJECT
         scene = Scene(width=20, height=20)
         scene.layers["objects"][(5, 5)] = "lighting_outdoor_01_0"
         self.assertEqual(_tile_for(scene, 5, 5, 0), [GRASS, "lighting_outdoor_01_0"])
@@ -289,6 +307,12 @@ class RewriteTests(unittest.TestCase):
         self.assertIn(WALL, _tile_for(scene, 3, 12, 0))
         self.assertIn(WALL_NORTHWEST, _tile_for(scene, 3, 10, 0))
         self.assertIn(GRASS, _tile_for(scene, 5, 10, 0))
+        scene.paint("terrain", 2, 12, 1, 1, "forest")
+        scene.paint("terrain", 15, 15, 1, 1, "forest")
+        self.assertNotIn(FOREST_OBJECT, _tile_for(scene, 2, 12, 0))
+        self.assertIn(FOREST_OBJECT, _tile_for(scene, 15, 15, 0))
+        scene.paint("roads", 15, 15, 1, 1, "asphalt")
+        self.assertNotIn(FOREST_OBJECT, _tile_for(scene, 15, 15, 0))
         self.assertEqual(_tile_for(scene, 5, 5, 1), [])
         scene.apply({"op": "build_house", "x": 1, "y": 1, "w": 12, "h": 12,
                      "floors": 1, "rooms": 1})
