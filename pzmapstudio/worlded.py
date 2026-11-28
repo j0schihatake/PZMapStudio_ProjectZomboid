@@ -122,8 +122,8 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                 upper_floor_squares.update((xx, yy, z)
                                            for xx in range(x0, x1) for yy in range(y0, y1))
             for room in floor.rooms:
-                rx = room.x - scx * CELL
-                ry = room.y - scy * CELL
+                rx = room.x + origin_x - scx * CELL
+                ry = room.y + origin_y - scy * CELL
                 if rx + room.w <= 0 or ry + room.h <= 0 or rx >= CELL or ry >= CELL:
                     continue
                 rect = (max(0, rx), max(0, ry),
@@ -131,7 +131,7 @@ def export_scene_cell(scene: Scene, out_dir: str | Path, cell_x: int, cell_y: in
                         min(CELL, ry + room.h) - max(0, ry))
                 if rect[2] <= 0 or rect[3] <= 0:
                     continue
-                room_key = (rect[0], rect[1])
+                room_key = (z, *rect)
                 if room_key in seen_room_rects:
                     continue
                 seen_room_rects.add(room_key)

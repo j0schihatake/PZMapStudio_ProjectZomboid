@@ -32,7 +32,10 @@ class Header:
 
 
 def read_header(path: str | Path) -> Header:
-    data = Path(path).read_bytes()
+    return read_header_bytes(Path(path).read_bytes())
+
+
+def read_header_bytes(data: bytes) -> Header:
     version = 1
     pos = 0
     if data[:4] == b"LOTH":
@@ -118,7 +121,10 @@ def read_header_full(path: str | Path) -> tuple[Header, list[tuple[str, int, lis
     After the tile names the header contains rooms (name, level, rectangles in
     cell-local tile coordinates, objects) and buildings (lists of room indices).
     """
-    data = Path(path).read_bytes()
+    return _decode_header(Path(path).read_bytes())[:3]
+
+
+def _decode_header(data: bytes):
     version = 1
     pos = 0
     if data[:4] == b"LOTH":
@@ -136,10 +142,13 @@ def read_header_full(path: str | Path) -> tuple[Header, list[tuple[str, int, lis
     chunk_width, chunk_height, low, high = struct.unpack_from("<4i", data, pos)
     pos += 16
     header = Header(names, low, high, chunk_width, chunk_height, version)
+    prefix = data[:pos]
     (nrooms,) = struct.unpack_from("<i", data, pos)
     pos += 4
     rooms = []
+    raw_rooms = []
     for _ in range(nrooms):
+        start = pos
         end = data.index(b"\n", pos)
         name = data[pos:end].decode("latin-1")
         pos = end + 1
@@ -152,6 +161,7 @@ def read_header_full(path: str | Path) -> tuple[Header, list[tuple[str, int, lis
         (nobj,) = struct.unpack_from("<i", data, pos)
         pos += 4 + 12 * nobj
         rooms.append((name, level, rects))
+        raw_rooms.append(data[start:pos])
     (nb,) = struct.unpack_from("<i", data, pos)
     pos += 4
     buildings = []
@@ -161,7 +171,53 @@ def read_header_full(path: str | Path) -> tuple[Header, list[tuple[str, int, lis
         ids = struct.unpack_from(f"<{nr}i", data, pos)
         pos += 4 * nr
         buildings.append(list(ids))
-    return header, rooms, buildings
+    return header, rooms, buildings, prefix, raw_rooms, data[pos:]
+
+
+def rebuild_cell_metadata(data: bytes, *, keep_rooms: list[int],
+                          added_rooms=(), added_buildings=(),
+                          low: int | None = None, high: int | None = None):
+    """Replace selected room definitions, retaining opaque objects and trailing data.
+
+    Returns the new header and a complete old-to-new room ID mapping. Removed
+    rooms map to -1; callers explicitly assign replacement squares' new IDs.
+    Added building room indices are relative to added_rooms.
+    """
+    header, rooms, buildings, prefix, raw_rooms, tail = _decode_header(data)
+    if len(set(keep_rooms)) != len(keep_rooms) or any(not 0 <= r < len(rooms) for r in keep_rooms):
+        raise ValueError("Invalid retained room list")
+    mapping = dict.fromkeys(range(len(rooms)), -1)
+    mapping.update({old: new for new, old in enumerate(keep_rooms)})
+    room_bytes = [raw_rooms[old] for old in keep_rooms]
+    levels = [rooms[old][1] for old in keep_rooms]
+    for name, level, rectangles in added_rooms:
+        raw = bytearray(name.encode("latin-1") + b"\n")
+        raw += struct.pack("<2i", level, len(rectangles))
+        for x, y, width, height in rectangles:
+            if width <= 0 or height <= 0 or not (0 <= x < x + width <= CELL and 0 <= y < y + height <= CELL):
+                raise ValueError("New room lies outside cell")
+            raw += struct.pack("<4i", x, y, width, height)
+        raw += struct.pack("<i", 0)
+        room_bytes.append(bytes(raw))
+        levels.append(level)
+    groups = [[mapping[r] for r in group if mapping[r] >= 0] for group in buildings]
+    groups = [group for group in groups if group]
+    for group in added_buildings:
+        if any(not 0 <= r < len(added_rooms) for r in group):
+            raise ValueError("New building has invalid room reference")
+        groups.append([len(keep_rooms) + r for r in group])
+    low = header.low if low is None else low
+    high = header.high if high is None else high
+    if low > high or any(not low <= level <= high for level in levels):
+        raise ValueError("Room level lies outside header range")
+    result = bytearray(prefix)
+    struct.pack_into("<2i", result, len(prefix) - 8, low, high)
+    result += struct.pack("<i", len(room_bytes)) + b"".join(room_bytes)
+    result += struct.pack("<i", len(groups))
+    for group in groups:
+        result += struct.pack("<i", len(group)) + struct.pack(f"<{len(group)}i", *group)
+    result += tail
+    return bytes(result), mapping
 
 
 def write_cell(out_dir: str | Path, cell_x: int, cell_y: int,
@@ -277,7 +333,9 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
                  overrides: dict[tuple[int, int, int], list[str]],
                  strip_rooms: bool = False,
                  new_room_ids: dict[tuple[int, int, int], int] | None = None,
-                 legacy_room_ids: bool = False) -> None:
+                 legacy_room_ids: bool = False,
+                 header_override: bytes | None = None,
+                 room_id_map: dict[int, int] | None = None) -> None:
     """Rewrite tile stacks while preserving the source room/building metadata.
 
     Overrides can replace, remove or add squares. New squares are outside
@@ -287,7 +345,15 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     header_path = source / f"{cell_x}_{cell_y}.lotheader"
-    header = read_header(header_path)
+    original_header = read_header(header_path)
+    original_bytes = header_path.read_bytes()
+    if header_override is not None and strip_rooms:
+        raise ValueError("Cannot combine replacement metadata with stripping rooms")
+    header = read_header_bytes(header_override) if header_override is not None else original_header
+    if (header.names[:len(original_header.names)] != original_header.names
+            or header.low > original_header.low or header.high < original_header.high
+            or (header.chunk_width, header.chunk_height) != (original_header.chunk_width, original_header.chunk_height)):
+        raise ValueError("Replacement header must preserve source palette and cover its levels")
     extra = sorted({name for names in overrides.values() for name in names}
                    - set(header.names))
     names_all = header.names + extra
@@ -304,8 +370,14 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         header_bytes += struct.pack("<i", 0)  # buildings
         header_bytes = bytes(header_bytes)
     else:
-        header_bytes = _header_with_extra_names(header_path.read_bytes(), extra)
+        header_bytes = _header_with_extra_names(header_override if header_override is not None else original_bytes, extra)
     name_id = {name: index for index, name in enumerate(names_all)}
+    room_levels = ([room[1] for room in _decode_header(header_bytes)[1]]
+                   if header_override is not None else None)
+    def validate_room(room, level):
+        if room_levels is not None and room != -1:
+            if room < 0 or room >= len(room_levels) or room_levels[room] != level:
+                raise ValueError("Replacement square has invalid room reference or level")
     records: dict[tuple[int, int], list[tuple[int, int, int, list[int]]]] = {}
     existing = set()
     for wx, wy, z, room, names in read_cell_records(source, cell_x, cell_y):
@@ -317,8 +389,13 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
             continue
         if legacy_room_ids and room >= 0:
             room -= 1
+        if room_id_map is not None and room >= 0:
+            room = room_id_map[room]
         if strip_rooms:
             room = -1
+        elif new_room_ids is not None and key in new_room_ids:
+            room = new_room_ids[key]
+        validate_room(room, z)
         lx, ly = wx - cell_x * CELL, wy - cell_y * CELL
         cx, cy = lx // CHUNK, ly // CHUNK
         records.setdefault((cx, cy), []).append((z, lx % CHUNK, ly % CHUNK, [room] + ids))
@@ -332,6 +409,7 @@ def rewrite_cell(source_dir: str | Path, out_dir: str | Path,
         room = -1 if strip_rooms else (new_room_ids or {}).get((wx, wy, z), -1)
         if legacy_room_ids and room >= 0:
             room -= 1
+        validate_room(room, z)
         records.setdefault((lx // CHUNK, ly // CHUNK), []).append(
             (z, lx % CHUNK, ly % CHUNK, [room] + ids))
     chunks: dict[tuple[int, int], bytes] = {}

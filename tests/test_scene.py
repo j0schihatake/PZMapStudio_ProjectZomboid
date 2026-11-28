@@ -289,6 +289,27 @@ class AddressTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_export_keeps_upper_rooms_and_origin(self):
+        from pzmapstudio.worlded import export_scene_cell
+        from pzmapstudio.pzlot import read_header_full, read_cell_records
+        scene = Scene(width=64, height=64)
+        scene.build_house(5, 7, 20, 18, floors=2, rooms=2, furnish=False)
+        with tempfile.TemporaryDirectory() as folder:
+            export_scene_cell(scene, folder, 4, 5, origin_x=37, origin_y=51,
+                              scene_cell_x=0, scene_cell_y=0)
+            header, rooms, buildings = read_header_full(Path(folder) / "4_5.lotheader")
+            self.assertEqual({level for name, level, rects in rooms}, {0, 1})
+            self.assertEqual(len(rooms), 4)
+            self.assertEqual(len(buildings), 1)
+            expected = {(x, y, z): room for room, (name, z, rects) in enumerate(rooms)
+                        for rx, ry, w, h in rects
+                        for x in range(rx, rx + w) for y in range(ry, ry + h)}
+            records = list(read_cell_records(folder, 4, 5))
+            self.assertTrue(any(z == 1 and room >= 0 for x, y, z, room, names in records))
+            for x, y, z, room, names in records:
+                local = x - 4 * 256, y - 5 * 256, z
+                self.assertEqual(room, expected.get(local, -1))
+
     def test_resumed_coordinator_preserves_later_committed_repairs(self):
         from tools.finish_surface_passes import commit, STRUCTURE
         from unittest.mock import patch
