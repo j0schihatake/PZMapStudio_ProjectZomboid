@@ -1,5 +1,24 @@
 # Surface repair checkpoint — 2026-11-28
 
+## Final state (supersedes the historical checkpoint below)
+
+All repair phases finished. Omsk edge cleanup is committed as `339bd09`; SoD2
+edge validation completed without changes. SoD2 room overlap handling was fixed
+and all 5,658 cells subsequently validated without additional missing links.
+Four complete destination trees (two Workshop upload packages and two installed
+Steam copies) were byte-compared against dist, with matching Workshop metadata
+and preserved item IDs; see `MAP_DELIVERY_20261128.json`. No new backups or
+publication. Fourteen targeted tests passed. No in-game validation was claimed.
+
+The active follow-up is manual State of Decay base reconstruction, requested by
+the user after this repair: see `BASE_ART_ROADMAP.md`. Do not rerun old staged
+repair batches over later base art edits. Current Container Fort was visually
+inspected in full (`container-fort-before-wide.png`); an original facility
+diagram was downloaded as a local-only reference. Actual base reconstruction
+remains to be implemented and tested.
+
+## Historical checkpoint
+
 Scope: Omsk Expansion (4,069 cells) and SoD2Maps (5,658 cells). No publication,
 no save edits, no game-launch script changes. The user requests copying the
 finished results into both Workshop update folders, without new backups.

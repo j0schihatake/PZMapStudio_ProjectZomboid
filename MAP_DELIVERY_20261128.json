@@ -1,0 +1,40 @@
+{
+  "completed_utc": "2026-11-28T07:39:33.435762+00:00",
+  "verification": "byte comparison; atomic replacement; no backups",
+  "targets": [
+    {
+      "target": "/home/j0schi/Zomboid/Workshop/OmskExpansion/Contents/mods/OmskExpansion",
+      "files_verified": 8320,
+      "files_replaced": 0,
+      "backups_created": 0
+    },
+    {
+      "target": "/home/j0schi/SteamLibrary/steamapps/workshop/content/108600/3842859537/mods/OmskExpansion",
+      "files_verified": 8320,
+      "files_replaced": 0,
+      "backups_created": 0
+    },
+    {
+      "workshop_metadata": "/home/j0schi/Zomboid/Workshop/OmskExpansion/workshop.txt",
+      "item_id": "3842859537",
+      "verified": true
+    },
+    {
+      "target": "/home/j0schi/Zomboid/Workshop/SoD2Maps/Contents/mods/SoD2Maps",
+      "files_verified": 11370,
+      "files_replaced": 0,
+      "backups_created": 0
+    },
+    {
+      "target": "/home/j0schi/SteamLibrary/steamapps/workshop/content/108600/3842926172/mods/SoD2Maps",
+      "files_verified": 11370,
+      "files_replaced": 0,
+      "backups_created": 0
+    },
+    {
+      "workshop_metadata": "/home/j0schi/Zomboid/Workshop/SoD2Maps/workshop.txt",
+      "item_id": "3842926172",
+      "verified": true
+    }
+  ]
+}
