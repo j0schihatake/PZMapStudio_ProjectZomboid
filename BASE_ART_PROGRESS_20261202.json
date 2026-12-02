@@ -179,5 +179,55 @@
     "staged_map": "examples/trumbull-art-20261202/alamo-original-layout/staged/sod2-expansion/Trumbull Valley",
     "installed_in_working_dist": true,
     "cell_commit": "17ada2f"
+  },
+  "snyder": {
+    "base": "Snyder Trucking Warehouse",
+    "bounds": [
+      30120,
+      1500,
+      270,
+      190
+    ],
+    "draft": true,
+    "layout_reference": "installed SoD1 Warehouse sockets and stepped interior outline, rotated into building axes",
+    "exterior_reference_pending": true,
+    "floor_heights_adapted_to_pz": true,
+    "access": {
+      "method": "offline cardinal walk with openable doors and native stair triples",
+      "native_tiles_validated": 44,
+      "stair_flights_validated": 1,
+      "destinations_reached": [
+        "workshop",
+        "storage",
+        "indoor_free",
+        "bedroom",
+        "hall",
+        "command",
+        "outside_one",
+        "outside_two",
+        "outside_three",
+        "outside_four",
+        "unbuilt_tower",
+        "office_roof"
+      ],
+      "gameplay_tested": false
+    },
+    "viewpoint_geometry": {
+      "placed_sprites": 53460,
+      "upper_level_sprites": 1565,
+      "tall_vegetation": 8,
+      "wall_clearance_tiles": 2,
+      "duplicate_stack_tiles": 0,
+      "tall_vegetation_near_walls": 0,
+      "runtime_fps_measured": false
+    },
+    "cells_staged": 4,
+    "rooms_removed": 9,
+    "rooms_added": 8,
+    "replacement_squares": 52803,
+    "outside_squares_verified": 210844,
+    "staged_map": "examples/trumbull-art-20261202/snyder-original-layout/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": true,
+    "cell_commit": "17482da"
   }
 }

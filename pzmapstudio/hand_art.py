@@ -28,6 +28,8 @@ class ArtCanvas:
 
     def floor(self, x, y, width, height, tile, z=0):
         self._rectangle(x, y, width, height, z)
+        if any((xx,yy,z) in self.wall_state for xx in range(x,x+width) for yy in range(y,y+height)):
+            raise ValueError("Paint floors before walls; floor would erase authored walls")
         for xx in range(x, x + width):
             for yy in range(y, y + height):
                 self.tiles[xx, yy, z] = []

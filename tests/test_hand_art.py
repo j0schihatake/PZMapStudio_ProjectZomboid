@@ -113,3 +113,14 @@ class NativeFenceVariantTests(unittest.TestCase):
             audit_access(c,(0,0,0),{"yard":(8,8,0)})
         c.opening(5,8,0,"fixtures_doors_fences_01_0")
         self.assertEqual(audit_access(c,(0,0,0),{"yard":(8,8,0)})["destinations_reached"],["yard"])
+
+
+class FloorWallOrderTests(unittest.TestCase):
+    def test_floor_cannot_partially_erase_existing_walls(self):
+        c=ArtCanvas((0,0,14,14))
+        c.floor(0,0,14,14,GRASS)
+        c.walls(4,4,5,5)
+        before={key:list(value) for key,value in c.tiles.items()}
+        with self.assertRaisesRegex(ValueError,"Paint floors before walls"):
+            c.floor(0,0,8,8,WOOD)
+        self.assertEqual(c.tiles,before)

@@ -26,5 +26,12 @@
     "tile_stacks_exact": true,
     "room_definitions_matched": true,
     "gameplay_tested": false
+  },
+  "snyder": {
+    "cells_read": 4,
+    "squares_matched": 52803,
+    "tile_stacks_exact": true,
+    "room_definitions_matched": true,
+    "gameplay_tested": false
   }
 }
