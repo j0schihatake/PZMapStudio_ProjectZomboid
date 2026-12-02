@@ -15,7 +15,7 @@ from pzmapstudio.native_roofs import pitched_roof
 from knoxbuild.catalog import FURNITURE
 
 BOUNDS = (28720, 4044, 278, 180)
-GRASS = "floors_exterior_natural_01_16"
+from pzmapstudio.natural_surfaces import GRASS, DIRT
 WOOD = "floors_interior_tilesandwood_01_45"
 STONE = "floors_exterior_street_01_0"
 
@@ -96,8 +96,8 @@ def build():
     for x, tile in ((92, 0), (91, 1), (90, 2)):
         c.add(x, 70, 0, f"fixtures_stairs_01_{tile}")
     # Two undeveloped facility spaces and modest yard dressing.
-    c.floor(59, 45, 4, 7, "blends_natural_01_32")
-    c.floor(83, 39, 7, 7, "blends_natural_01_32")
+    c.floor(59, 45, 4, 7, DIRT)
+    c.floor(83, 39, 7, 7, DIRT)
     for x, y in ((83, 68), (84, 68), (90, 66)):
         c.add(x, y, 0, "crafted_01_32")
     # Native tree markers produce real game trees, including collision and

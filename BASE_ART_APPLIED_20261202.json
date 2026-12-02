@@ -1,0 +1,23 @@
+{
+  "church": {
+    "cells_read": 4,
+    "squares_matched": 50430,
+    "tile_stacks_exact": true,
+    "room_definitions_matched": true,
+    "gameplay_tested": false
+  },
+  "kirkman": {
+    "cells_read": 2,
+    "squares_matched": 29915,
+    "tile_stacks_exact": true,
+    "room_definitions_matched": true,
+    "gameplay_tested": false
+  },
+  "mcready": {
+    "cells_read": 4,
+    "squares_matched": 142426,
+    "tile_stacks_exact": true,
+    "room_definitions_matched": true,
+    "gameplay_tested": false
+  }
+}

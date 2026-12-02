@@ -36,10 +36,10 @@
     "rooms_removed": 8,
     "rooms_added": 8,
     "replacement_squares": 50430,
-    "outside_squares_verified": 212104,
-    "staged_map": "examples/trumbull-art-20261202/church-pitched/staged/sod2-expansion/Trumbull Valley",
+    "outside_squares_verified": 212230,
+    "staged_map": "examples/trumbull-art-20261202/church-ground-corrected/staged/sod2-expansion/Trumbull Valley",
     "installed_in_working_dist": true,
-    "cell_commit": "eeb0515"
+    "cell_commit": "6bd9e7e"
   },
   "kirkman": {
     "base": "Kirkman Residence",
@@ -80,12 +80,59 @@
       "runtime_fps_measured": false
     },
     "cells_staged": 2,
-    "rooms_removed": 5,
+    "rooms_removed": 8,
     "rooms_added": 8,
     "replacement_squares": 29915,
     "outside_squares_verified": 101762,
-    "staged_map": "examples/trumbull-art-20261202/kirkman-original-layout/staged/sod2-expansion/Trumbull Valley",
+    "staged_map": "examples/trumbull-art-20261202/kirkman-ground-corrected/staged/sod2-expansion/Trumbull Valley",
     "installed_in_working_dist": true,
-    "cell_commit": "3795767"
+    "cell_commit": "3cd22d4"
+  },
+  "mcready": {
+    "base": "McReady Farmhouse",
+    "bounds": [
+      34120,
+      5920,
+      430,
+      330
+    ],
+    "draft": true,
+    "layout_reference": "installed SoD1 DanielFarm facility sockets and house outline",
+    "exterior_reference_pending": true,
+    "bear_statues_pending": true,
+    "access": {
+      "method": "offline cardinal walk with openable doors and native stair triples",
+      "native_tiles_validated": 102,
+      "stair_flights_validated": 0,
+      "destinations_reached": [
+        "kitchen",
+        "bedroom",
+        "command",
+        "indoor_free",
+        "bunkhouse",
+        "storage",
+        "outside_free_one",
+        "outside_free_two",
+        "unbuilt_tower"
+      ],
+      "gameplay_tested": false
+    },
+    "viewpoint_geometry": {
+      "placed_sprites": 143327,
+      "upper_level_sprites": 947,
+      "tall_vegetation": 10,
+      "wall_clearance_tiles": 2,
+      "duplicate_stack_tiles": 0,
+      "tall_vegetation_near_walls": 0,
+      "runtime_fps_measured": false
+    },
+    "cells_staged": 4,
+    "rooms_removed": 8,
+    "rooms_added": 7,
+    "replacement_squares": 142426,
+    "outside_squares_verified": 120244,
+    "staged_map": "examples/trumbull-art-20261202/mcready-ground-corrected/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": true,
+    "cell_commit": "57e5590"
   }
 }

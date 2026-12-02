@@ -11,11 +11,14 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0,str(ROOT.parent/"KnoxMap-dev"))
 from pzmapstudio.hand_art import ArtCanvas
 from pzmapstudio.art_audit import audit_access, audit_viewpoint_geometry
 from pzmapstudio.region_patch import replace_compiled_region
-from tools.build_sod1_church import GRASS, WOOD, STONE
 from pzmapstudio.native_roofs import pitched_roof
+from pzmapstudio.sod1_buildings import place_cottage, WOOD
+from pzmapstudio.natural_surfaces import DIRT, GRASS
+STONE="floors_exterior_street_01_0"
 
 BOUNDS = (28720, 3784, 194, 152)
 # Original SoD1 BigJohn site: yard is about 46 x 37 metres. In the game's
@@ -41,44 +44,19 @@ def build():
     c.floor(67,61,4,6,WOOD)
     c.floor(53,55,8,7,WOOD)  # real recess rather than a full-width veranda
     c.floor(50,53,5,7,STONE)
-    layout=(("kitchen",53,44,8,7),("hall",61,44,4,7),
-            ("bedroom",65,44,9,7),("livingroom",53,51,12,4),
-            ("livingroom",65,51,9,4),("livingroom",61,55,13,7),
-            ("garage",45,49,6,7))
-    for name,x,y,w,h in layout:
-        c.floor(x,y,w,h,WOOD)
-        c.room(name,x,y,w,h,building="workshop" if name=="garage" else "main")
-    for name,x,y,w,h in layout:c.walls(x,y,w,h)
-    for x,y,axis in ((61,47,"W"),(65,47,"W"),(63,51,"N"),(69,51,"N"),
-                     (65,53,"W"),(63,55,"N"),(69,55,"N"),(68,62,"N"),
-                     (51,53,"W")):
-        c.opening(x,y,0,f"walls_exterior_house_01_{42 if axis=='W' else 43}",
-                  f"fixtures_doors_01_{0 if axis=='W' else 1}")
-    for x,y,axis in ((53,47,"W"),(53,54,"W"),(74,47,"W"),(74,53,"W"),
-                     (74,60,"W"),(56,44,"N"),(68,44,"N"),(56,55,"N"),
-                     (45,52,"W")):
-        c.opening(x,y,0,f"walls_exterior_house_01_{40 if axis=='W' else 41}",
-                  f"fixtures_windows_01_{0 if axis=='W' else 1}")
-    c.piece(FURNITURE,"stove",55,45)
-    c.piece(FURNITURE,"fridge",59,45)
-    c.piece(FURNITURE,"kitchen_sink",57,45)
-    for x in (66,70):c.piece(FURNITURE,"bed",x,45)
-    c.piece(FURNITURE,"wardrobe",72,49)
-    c.piece(FURNITURE,"sofa",54,52)
-    c.piece(FURNITURE,"coffee_table",57,53)
-    c.piece(FURNITURE,"radio",70,60)
+    place_cottage(c,53,44)
+    c.floor(45,49,6,7,WOOD)
+    c.room("garage",45,49,6,7,building="workshop")
+    c.walls(45,49,6,7)
+    c.opening(51,53,0,"walls_exterior_house_01_42","fixtures_doors_01_0")
+    c.opening(45,52,0,"walls_exterior_house_01_40","fixtures_windows_01_0")
     c.piece(FURNITURE,"metal_rack",46,50)
     c.piece(FURNITURE,"crate",49,50)
-    # The original exterior roof finish still needs an additional visual view.
-    pitched_roof(c,53,44,21,11,kind="Peak30Quad")
-    pitched_roof(c,61,55,13,7,kind="Peak30Quad")
     pitched_roof(c,45,49,6,7,kind="Peak30WE")
-    c.floor(53,55,8,7,"roofs_01_54",z=1)
-    for x in (53,60):c.add(x,61,0,"walls_exterior_house_01_35")
     c.walls(41,34,46,37,sheet="walls_exterior_house_low_01",base=56)
     for x in (61,62):c.opening(x,71,0,"fixtures_doors_fences_01_1")
     for x,y,w,h in ((78,42,7,9),(78,58,7,9),(42,66,5,4)):
-        c.floor(x,y,w,h,"blends_natural_01_32")
+        c.floor(x,y,w,h,DIRT)
     for x,y in ((35,29),(47,27),(72,27),(93,34),(93,49),(93,68),(34,49),(77,86)):
         c.add(x,y,0,"vegetation_trees_01_8")
     return c

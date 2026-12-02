@@ -19,13 +19,16 @@ def main():
     p.add_argument('--checkpoint',action='append',default=[])
     p.add_argument('--log',type=Path,required=True)
     p.add_argument('--state',type=Path,required=True)
+    p.add_argument('--post-buffer-mib',type=int,default=0,help='Optional bounded buffer to diagnose chunked HTTP failures')
     args=p.parse_args()
+    if not 0<=args.post_buffer_mib<=512:p.error("POST buffer must be 0..512 MiB")
     args.log.parent.mkdir(parents=True,exist_ok=True)
     upload_lock=args.log.with_name(args.log.name+".lock").open("a")
     fcntl.flock(upload_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     root=args.repository.resolve()
     git=['git','-c','http.version=HTTP/1.1','-c','pack.threads=2','-c','pack.windowMemory=128m',
          f'--git-dir={root/"cells-local.git"}',f'--work-tree={root/"dist"}']
+    if args.post_buffer_mib:git[1:1]=['-c',f'http.postBuffer={args.post_buffer_mib*1024*1024}']
     def output(*cmd):return subprocess.check_output(git+list(cmd),text=True).strip()
     def ancestor(a,b):return subprocess.run(git+['merge-base','--is-ancestor',a,b],
           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
