@@ -229,5 +229,65 @@
     "staged_map": "examples/trumbull-art-20261202/snyder-original-layout/staged/sod2-expansion/Trumbull Valley",
     "installed_in_working_dist": true,
     "cell_commit": "17482da"
+  },
+  "fairgrounds": {
+    "base": "Trumbull County Fairgrounds",
+    "bounds": [
+      32920,
+      2040,
+      310,
+      230
+    ],
+    "draft": true,
+    "layout_reference": "SoD1 Rodeo sockets and first-game facility screenshot; aligned to PZ axes",
+    "exterior_reference_pending": true,
+    "floor_heights_adapted_to_pz": true,
+    "arena_outline_adapted": true,
+    "parking_bays": 5,
+    "access": {
+      "method": "offline cardinal walk with openable doors and native stair triples",
+      "native_tiles_validated": 96,
+      "stair_flights_validated": 1,
+      "destinations_reached": [
+        "arena_north",
+        "arena_middle",
+        "arena_south",
+        "outdoor_free",
+        "indoor_free",
+        "storage",
+        "kitchen",
+        "dining",
+        "command",
+        "lookout",
+        "parking_1",
+        "parking_2",
+        "parking_3",
+        "parking_4",
+        "parking_5"
+      ],
+      "gameplay_tested": false
+    },
+    "viewpoint_geometry": {
+      "placed_sprites": 74332,
+      "upper_level_sprites": 2307,
+      "tall_vegetation": 8,
+      "wall_clearance_tiles": 2,
+      "duplicate_stack_tiles": 0,
+      "tall_vegetation_near_walls": 0,
+      "runtime_fps_measured": false
+    },
+    "cells_staged": 4,
+    "rooms_removed": 8,
+    "rooms_added": 4,
+    "replacement_squares": 72668,
+    "outside_squares_verified": 190844,
+    "staged_map": "examples/trumbull-art-20261202/fairgrounds-original-layout/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": true,
+    "cell_commit": "11f7759",
+    "complexity_before": {
+      "placed_sprites": 74696,
+      "upper_level_sprites": 0,
+      "squares": 71300
+    }
   }
 }

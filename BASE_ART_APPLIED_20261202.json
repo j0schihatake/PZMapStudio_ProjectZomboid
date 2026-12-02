@@ -33,5 +33,12 @@
     "tile_stacks_exact": true,
     "room_definitions_matched": true,
     "gameplay_tested": false
+  },
+  "fairgrounds": {
+    "cells_read": 4,
+    "squares_matched": 72668,
+    "tile_stacks_exact": true,
+    "room_definitions_matched": true,
+    "gameplay_tested": false
   }
 }
