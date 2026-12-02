@@ -1,0 +1,52 @@
+{
+  "cells_staged": 46,
+  "changed_squares": 736596,
+  "water_squares_added": 662316,
+  "squares_verified": 3014656,
+  "metadata_preserved": true,
+  "gameplay_tested": false,
+  "bridge_art_pending": true,
+  "river_extent_matches_original_game": false,
+  "road_crossings_preserved": [
+    {
+      "squares": 1916,
+      "bounds": [
+        31895,
+        3031,
+        31913,
+        3139
+      ]
+    },
+    {
+      "squares": 1644,
+      "bounds": [
+        32395,
+        3112,
+        32413,
+        3207
+      ]
+    },
+    {
+      "squares": 1818,
+      "bounds": [
+        28695,
+        2555,
+        28713,
+        2658
+      ]
+    },
+    {
+      "squares": 1802,
+      "bounds": [
+        34095,
+        3361,
+        34113,
+        3462
+      ]
+    }
+  ],
+  "staged_map": "examples/trumbull-art-20261202/river-restoration/staged/sod2-expansion/Trumbull Valley",
+  "cell_commit": "ad8dabb",
+  "installed_in_working_dist": true,
+  "applied_files_byte_matched": 92
+}
