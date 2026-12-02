@@ -1,0 +1,70 @@
+{
+  "church": {
+    "base": "Church of the Ascension",
+    "bounds": [
+      28720,
+      4044,
+      278,
+      180
+    ],
+    "draft": true,
+    "access": {
+      "method": "offline cardinal walk with openable doors and native stair triples",
+      "native_tiles_validated": 58,
+      "stair_flights_validated": 3,
+      "destinations_reached": [
+        "nave",
+        "kitchen",
+        "bedroom",
+        "medical",
+        "belfry_lower",
+        "belfry_upper",
+        "lookout"
+      ],
+      "gameplay_tested": false
+    },
+    "cells_staged": 4,
+    "rooms_removed": 12,
+    "rooms_added": 8,
+    "replacement_squares": 50473,
+    "outside_squares_verified": 212104,
+    "staged_map": "examples/trumbull-art-20261202/church-checked/staged/sod2-expansion/Trumbull Valley",
+    "cell_commit": "bfb2839",
+    "installed_in_working_dist": true
+  },
+  "kirkman": {
+    "base": "Kirkman Residence",
+    "bounds": [
+      28720,
+      3784,
+      194,
+      152
+    ],
+    "draft": true,
+    "exterior_reference_pending": true,
+    "access": {
+      "method": "offline cardinal walk with openable doors and native stair triples",
+      "native_tiles_validated": 40,
+      "stair_flights_validated": 0,
+      "destinations_reached": [
+        "kitchen",
+        "living",
+        "bedroom",
+        "hall",
+        "indoor_free",
+        "workshop",
+        "outside_free_north",
+        "outside_free_south",
+        "unbuilt_watchtower"
+      ],
+      "gameplay_tested": false
+    },
+    "cells_staged": 2,
+    "rooms_removed": 5,
+    "rooms_added": 10,
+    "replacement_squares": 30225,
+    "outside_squares_verified": 101788,
+    "staged_map": "examples/trumbull-art-20261202/kirkman-draft/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": false
+  }
+}
