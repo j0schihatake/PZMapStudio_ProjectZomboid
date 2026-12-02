@@ -1,0 +1,67 @@
+{
+  "base": "Savini Residence",
+  "bounds": [
+    31900,
+    3040,
+    280,
+    280
+  ],
+  "draft": true,
+  "reference": "SoD1 Riverside home facilities and outline; dimensions adapted to native PZ",
+  "exterior_reference_pending": true,
+  "exact_original_geography": false,
+  "parking_bays": 3,
+  "access": {
+    "method": "offline cardinal walk with openable doors and native stair triples",
+    "native_tiles_validated": 112,
+    "stair_flights_validated": 1,
+    "destinations_reached": [
+      "kitchen",
+      "library",
+      "bedroom",
+      "command",
+      "gazebo",
+      "watchtower",
+      "free_north",
+      "free_south",
+      "parking_1",
+      "parking_2",
+      "parking_3"
+    ],
+    "gameplay_tested": false
+  },
+  "viewpoint_geometry": {
+    "placed_sprites": 82246,
+    "upper_level_sprites": 2988,
+    "tall_vegetation": 11,
+    "wall_clearance_tiles": 2,
+    "duplicate_stack_tiles": 0,
+    "tall_vegetation_near_walls": 0,
+    "runtime_fps_measured": false
+  },
+  "cells_staged": 4,
+  "rooms_removed": 0,
+  "rooms_added": 25,
+  "replacement_squares": 80005,
+  "outside_squares_verified": 183744,
+  "staged_map": "examples/trumbull-art-20261203/savini-original-layout/staged/sod2-expansion/Trumbull Valley",
+  "cell_commit": "1c77a3f",
+  "installed_in_working_dist": true,
+  "applied_files_byte_equal": [
+    "124_11.lotheader",
+    "124_12.lotheader",
+    "125_11.lotheader",
+    "125_12.lotheader",
+    "world_124_11.lotpack",
+    "world_124_12.lotpack",
+    "world_125_11.lotpack",
+    "world_125_12.lotpack"
+  ],
+  "targeted_tests_passed": 20,
+  "renders_visually_reviewed": [
+    "roof.png",
+    "interior.png"
+  ],
+  "gameplay_tested": false,
+  "workshop_copied": false
+}
