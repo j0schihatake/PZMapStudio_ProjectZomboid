@@ -51,9 +51,10 @@
     ],
     "draft": true,
     "exterior_reference_pending": true,
+    "layout_reference": "original SoD1 BigJohn home marker, facility sockets and area outlines",
     "access": {
       "method": "offline cardinal walk with openable doors and native stair triples",
-      "native_tiles_validated": 53,
+      "native_tiles_validated": 89,
       "stair_flights_validated": 0,
       "destinations_reached": [
         "kitchen",
@@ -61,6 +62,7 @@
         "bedroom",
         "hall",
         "indoor_free",
+        "command",
         "workshop",
         "outside_free_north",
         "outside_free_south",
@@ -68,21 +70,22 @@
       ],
       "gameplay_tested": false
     },
-    "cells_staged": 2,
-    "rooms_removed": 5,
-    "rooms_added": 10,
-    "replacement_squares": 29969,
-    "outside_squares_verified": 101788,
-    "staged_map": "examples/trumbull-art-20261202/kirkman-pitched/staged/sod2-expansion/Trumbull Valley",
     "viewpoint_geometry": {
-      "placed_sprites": 30702,
-      "upper_level_sprites": 855,
+      "placed_sprites": 30648,
+      "upper_level_sprites": 798,
       "tall_vegetation": 8,
       "wall_clearance_tiles": 2,
       "duplicate_stack_tiles": 0,
       "tall_vegetation_near_walls": 0,
       "runtime_fps_measured": false
     },
-    "installed_in_working_dist": false
+    "cells_staged": 2,
+    "rooms_removed": 5,
+    "rooms_added": 8,
+    "replacement_squares": 29915,
+    "outside_squares_verified": 101762,
+    "staged_map": "examples/trumbull-art-20261202/kirkman-original-layout/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": true,
+    "cell_commit": "3795767"
   }
 }
