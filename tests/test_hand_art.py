@@ -3,7 +3,7 @@ import tempfile
 import unittest
 
 from pzmapstudio.hand_art import ArtCanvas
-from pzmapstudio.art_audit import audit_access
+from pzmapstudio.art_audit import audit_access, audit_viewpoint_geometry
 from pzmapstudio.pzlot import read_cell_records, read_header_full
 
 GRASS = "floors_exterior_natural_01_16"
@@ -80,3 +80,21 @@ class HandArtTests(unittest.TestCase):
                 owner = records[7,8,z][0]
                 self.assertEqual(rooms[owner][1],z)
             self.assertEqual(len(buildings),1)
+
+
+class ViewpointGeometryTests(unittest.TestCase):
+    def test_native_tree_clearance_and_duplicate_detection(self):
+        c=ArtCanvas((0,0,20,20))
+        c.floor(0,0,20,20,GRASS)
+        c.walls(6,6,6,6)
+        c.add(5,8,0,"vegetation_trees_01_8")
+        with self.assertRaisesRegex(ValueError,"tall vegetation near walls"):
+            audit_viewpoint_geometry(c)
+        c.tiles[5,8,0].remove("vegetation_trees_01_8")
+        c.add(1,1,0,"vegetation_trees_01_8")
+        report=audit_viewpoint_geometry(c)
+        self.assertEqual(report["tall_vegetation"],1)
+        self.assertFalse(report["runtime_fps_measured"])
+        c.tiles[1,1,0].append("vegetation_trees_01_8")
+        with self.assertRaisesRegex(ValueError,"duplicate stacks"):
+            audit_viewpoint_geometry(c)

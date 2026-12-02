@@ -10,7 +10,7 @@
     "draft": true,
     "access": {
       "method": "offline cardinal walk with openable doors and native stair triples",
-      "native_tiles_validated": 58,
+      "native_tiles_validated": 82,
       "stair_flights_validated": 3,
       "destinations_reached": [
         "nave",
@@ -23,14 +23,23 @@
       ],
       "gameplay_tested": false
     },
+    "viewpoint_geometry": {
+      "placed_sprites": 51096,
+      "upper_level_sprites": 727,
+      "tall_vegetation": 14,
+      "wall_clearance_tiles": 2,
+      "duplicate_stack_tiles": 0,
+      "tall_vegetation_near_walls": 0,
+      "runtime_fps_measured": false
+    },
     "cells_staged": 4,
-    "rooms_removed": 12,
+    "rooms_removed": 8,
     "rooms_added": 8,
-    "replacement_squares": 50473,
+    "replacement_squares": 50430,
     "outside_squares_verified": 212104,
-    "staged_map": "examples/trumbull-art-20261202/church-checked/staged/sod2-expansion/Trumbull Valley",
-    "cell_commit": "bfb2839",
-    "installed_in_working_dist": true
+    "staged_map": "examples/trumbull-art-20261202/church-pitched/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": true,
+    "cell_commit": "eeb0515"
   },
   "kirkman": {
     "base": "Kirkman Residence",
@@ -44,7 +53,7 @@
     "exterior_reference_pending": true,
     "access": {
       "method": "offline cardinal walk with openable doors and native stair triples",
-      "native_tiles_validated": 40,
+      "native_tiles_validated": 53,
       "stair_flights_validated": 0,
       "destinations_reached": [
         "kitchen",
@@ -62,9 +71,18 @@
     "cells_staged": 2,
     "rooms_removed": 5,
     "rooms_added": 10,
-    "replacement_squares": 30225,
+    "replacement_squares": 29969,
     "outside_squares_verified": 101788,
-    "staged_map": "examples/trumbull-art-20261202/kirkman-draft/staged/sod2-expansion/Trumbull Valley",
+    "staged_map": "examples/trumbull-art-20261202/kirkman-pitched/staged/sod2-expansion/Trumbull Valley",
+    "viewpoint_geometry": {
+      "placed_sprites": 30702,
+      "upper_level_sprites": 855,
+      "tall_vegetation": 8,
+      "wall_clearance_tiles": 2,
+      "duplicate_stack_tiles": 0,
+      "tall_vegetation_near_walls": 0,
+      "runtime_fps_measured": false
+    },
     "installed_in_working_dist": false
   }
 }

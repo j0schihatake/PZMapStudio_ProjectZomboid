@@ -64,3 +64,42 @@ def audit_access(canvas, start, targets):
     return {"method": "offline cardinal walk with openable doors and native stair triples",
             "native_tiles_validated": len(used), "stair_flights_validated": flights,
             "destinations_reached": list(targets), "gameplay_tested": False}
+
+
+def audit_viewpoint_geometry(canvas, wall_clearance=2):
+    """Check authored geometry that commonly obstructs the first-person view.
+
+    This is a placement/complexity audit, not a benchmark of Viewpoint's renderer.
+    Uses native tree/hedge flags and a local wall index instead of all-pairs scans.
+    """
+    if not isinstance(wall_clearance,int) or wall_clearance < 0:
+        raise ValueError("Wall clearance must be a nonnegative tile count")
+    properties,_,_=_surface_data(None)
+    walls=set(); vegetation=[]; count=0; upper=0; duplicates=[]
+    for (x,y,z),stack in canvas.tiles.items():
+        if len(stack)!=len(set(stack)):
+            duplicates.append((x,y,z))
+        count+=len(stack)
+        if z>0: upper+=len(stack)
+        for tile in stack:
+            if tile not in properties:
+                raise ValueError(f"Unknown authored tile name: {tile}")
+            flags=properties[tile]
+            if ('wall' in flags or any(k in flags for k in
+                ('WallW','WallN','WallNW','WindowW','WindowN','DoorWallW','DoorWallN'))):
+                walls.add((x,y,z))
+            if ('tree' in flags or flags.get('Movement')=='HedgeHigh'
+                    or (flags.get('GroupName')=='Tall' and 'vegitation' in flags)):
+                vegetation.append((x,y,z))
+    near=[]
+    for x,y,z in vegetation:
+        if any((x+dx,y+dy,z) in walls
+               for dx in range(-wall_clearance,wall_clearance+1)
+               for dy in range(-wall_clearance,wall_clearance+1)):
+            near.append((x,y,z))
+    if duplicates or near:
+        raise ValueError(f"Viewpoint geometry conflicts: duplicate stacks={duplicates[:8]}, tall vegetation near walls={near[:8]}")
+    return {"placed_sprites":count,"upper_level_sprites":upper,
+            "tall_vegetation":len(vegetation),"wall_clearance_tiles":wall_clearance,
+            "duplicate_stack_tiles":0,"tall_vegetation_near_walls":0,
+            "runtime_fps_measured":False}

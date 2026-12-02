@@ -12,9 +12,10 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from pzmapstudio.hand_art import ArtCanvas
-from pzmapstudio.art_audit import audit_access
+from pzmapstudio.art_audit import audit_access, audit_viewpoint_geometry
 from pzmapstudio.region_patch import replace_compiled_region
-from tools.build_sod1_church import roof, GRASS, WOOD, STONE
+from tools.build_sod1_church import GRASS, WOOD, STONE
+from pzmapstudio.native_roofs import pitched_roof
 
 BOUNDS = (28720, 3784, 194, 152)
 TARGETS = {"kitchen": (49,45,0), "living": (56,45,0), "bedroom": (50,54,0),
@@ -66,7 +67,10 @@ def build():
     c.add(44,50,0,"furniture_storage_01_16")
     from knoxbuild.catalog import FURNITURE
     c.piece(FURNITURE,"radio",65,43)
-    roof(c,46,42,22,16)
+    # Two complete pitched wings; the earlier 22-wide shape created a
+    # sixteen-square flat band because the old profile only slopes three tiles.
+    pitched_roof(c,46,42,11,16)
+    pitched_roof(c,57,42,11,16)
     c.floor(39,49,7,9,"roofs_01_54",z=1)
     # Covered front porch, with real posts on solid ground.
     c.floor(46,58,22,3,"roofs_01_54",z=1)
@@ -92,7 +96,8 @@ def main():
     access=audit_access(canvas,(0,79,0),TARGETS)
     overlay=canvas.export(args.output/"overlay")
     result={"base":"Kirkman Residence", "bounds":BOUNDS,"draft":True,
-            "exterior_reference_pending":True,"access":access}
+            "exterior_reference_pending":True,"access":access,
+            "viewpoint_geometry":audit_viewpoint_geometry(canvas)}
     if args.stage:
         source=ROOT.parent/"KnoxMap-dev/dist/sod2-expansion/common/media/maps/Trumbull Valley"
         staged=args.output/"staged/sod2-expansion/Trumbull Valley"

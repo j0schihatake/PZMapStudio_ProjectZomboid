@@ -10,36 +10,14 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT.parent / "KnoxMap-dev"))
 from pzmapstudio.hand_art import ArtCanvas
 from pzmapstudio.region_patch import replace_compiled_region
-from pzmapstudio.art_audit import audit_access
-from knoxbuild.catalog import TILE_ENTRIES, FURNITURE
-from knoxbuild.buildroofs import roof_squares, band_squares
+from pzmapstudio.art_audit import audit_access, audit_viewpoint_geometry
+from pzmapstudio.native_roofs import pitched_roof
+from knoxbuild.catalog import FURNITURE
 
 BOUNDS = (28720, 4044, 278, 180)
 GRASS = "floors_exterior_natural_01_16"
 WOOD = "floors_interior_tilesandwood_01_45"
 STONE = "floors_exterior_street_01_0"
-
-
-def roof(canvas, x, y, width, height, z=1):
-    styles = {entry["category"]: entry["tiles"] for entry in reversed(TILE_ENTRIES)
-              if entry["category"] in ("roof_caps", "roof_slopes", "roof_tops")}
-    caps = {key: f"walls_exterior_roofs_03_{int(value.rsplit('_',1)[1])-72}"
-            for key, value in styles["roof_caps"].items()}
-    caps.update(CapGapE3="walls_exterior_roofs_03_40", CapGapS3="walls_exterior_roofs_03_41")
-    # Brown shingle group 2; the old catalogue paired grey group-1 slopes
-    # with brown group-2 flat tiles. Keep every used roof surface coherent.
-    slopes = {key: f"roofs_01_{int(value.rsplit('_',1)[1])+32}"
-              for key, value in styles["roof_slopes"].items()}
-    caps.update(CapGapE3="walls_exterior_house_01_32", CapGapS3="walls_exterior_house_01_33")
-    entries = {1: caps, 2: slopes, 3: styles["roof_tops"]}
-    attrs = {"RoofCap": 1, "RoofSlope": 2, "RoofTop": 3}
-    shape = dict(x=x, y=y, width=width, height=height, RoofType="PeakNS", Depth="Three",
-                 cappedN="true", cappedS="true")
-    canvas.floor(x, y, width, height, "roofs_01_54", z)
-    for (xx, yy), tiles in roof_squares(lambda n: entries[int(n)], attrs, shape).items():
-        canvas.add(xx, yy, z, *tiles)
-    for (xx, yy), tiles in band_squares(lambda n: entries[int(n)], attrs, shape).items():
-        canvas.add(xx, yy, z + 1, *tiles)
 
 
 def build():
@@ -100,12 +78,11 @@ def build():
     c.add(74, 53, 0, "furniture_bedding_01_0")
     c.add(74, 54, 0, "furniture_bedding_01_1")
     c.add(77, 53, 0, "furniture_storage_01_16")
-    roof(c, 64, 40, 9, 19)
-    roof(c, 73, 42, 6, 13)
-    roof(c, 73, 55, 4, 5, z=3)
-    # Mount the cross above the roof rather than burying its lower pole in it.
-    c.add(75, 58, 3, "walls_exterior_house_01_35")
-    c.add(75, 58, 4, "location_community_church_small_01_37")
+    pitched_roof(c,64,40,9,19)
+    pitched_roof(c,73,42,7,13)
+    pitched_roof(c,73,55,5,5,z=3,kind="Peak30Quad")
+    # Full-pitch hip roof, without the former floating support above the slope.
+    c.add(75,57,3,"location_community_church_small_01_37")
     # Stone perimeter with working iron gates on the roadside approach.
     c.walls(58, 34, 36, 42, sheet="walls_exterior_house_low_01", base=56)
     for x in (61, 62):
@@ -143,7 +120,7 @@ def main():
         "belfry_upper": (75,56,2), "lookout": (87,70,1)})
     overlay = canvas.export(args.output / "overlay")
     result = {"base": "Church of the Ascension", "bounds": BOUNDS, "draft": True,
-              "access": access}
+              "access": access, "viewpoint_geometry": audit_viewpoint_geometry(canvas)}
     if args.stage:
         source = ROOT.parent / "KnoxMap-dev/dist/sod2-expansion/common/media/maps/Trumbull Valley"
         staged = args.output / "staged/sod2-expansion/Trumbull Valley"
