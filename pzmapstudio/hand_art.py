@@ -47,7 +47,7 @@ class ArtCanvas:
                 self.room_owners[key] = index
         self.rooms.append((name, z, (x, y, width, height), building))
 
-    def wall(self, x, y, z, direction, sheet, base):
+    def wall(self, x, y, z, direction, sheet, base, variants=None):
         key = x, y, z
         previous, directions = self.wall_state.get(key, (None, set()))
         directions = directions | {direction}
@@ -61,20 +61,23 @@ class ArtCanvas:
             offset = 3
         if previous is not None:
             self.tiles[key].remove(previous)
-        tile = f"{sheet}_{base + offset}"
+        orientation = ("W", "N", "NW", "SE")[offset]
+        tile = variants[orientation] if variants is not None else f"{sheet}_{base + offset}"
         self.add(x, y, z, tile)
         self.wall_state[key] = (tile, directions)
 
     def walls(self, x, y, width, height, *, z=0,
-              sheet="walls_exterior_house_01", base=32):
+              sheet="walls_exterior_house_01", base=32, variants=None):
         self._rectangle(x, y, width + 1, height + 1, z)
+        if variants is not None and set(variants)!={"W","N","NW","SE"}:
+            raise ValueError("Explicit wall variants must define W, N, NW, SE")
         for xx in range(x, x + width):
-            self.wall(xx, y, z, "N", sheet, base)
-            self.wall(xx, y + height, z, "N", sheet, base)
+            self.wall(xx, y, z, "N", sheet, base, variants)
+            self.wall(xx, y + height, z, "N", sheet, base, variants)
         for yy in range(y, y + height):
-            self.wall(x, yy, z, "W", sheet, base)
-            self.wall(x + width, yy, z, "W", sheet, base)
-        self.wall(x + width, y + height, z, "SE", sheet, base)
+            self.wall(x, yy, z, "W", sheet, base, variants)
+            self.wall(x + width, yy, z, "W", sheet, base, variants)
+        self.wall(x + width, y + height, z, "SE", sheet, base, variants)
 
     def _rectangle(self, x, y, width, height, z):
         _, _, canvas_width, canvas_height = self.bounds

@@ -134,5 +134,50 @@
     "staged_map": "examples/trumbull-art-20261202/mcready-ground-corrected/staged/sod2-expansion/Trumbull Valley",
     "installed_in_working_dist": true,
     "cell_commit": "57e5590"
+  },
+  "alamo": {
+    "base": "The Alamo",
+    "bounds": [
+      30780,
+      980,
+      110,
+      110
+    ],
+    "draft": true,
+    "layout_reference": "installed SoD1 Alamo facilities and audio/site outlines",
+    "exterior_reference_pending": true,
+    "floor_heights_adapted_to_pz": true,
+    "access": {
+      "method": "offline cardinal walk with openable doors and native stair triples",
+      "native_tiles_validated": 43,
+      "stair_flights_validated": 2,
+      "destinations_reached": [
+        "dining_and_radio",
+        "indoor_free",
+        "kitchen",
+        "storage",
+        "courtyard",
+        "roof_free",
+        "lookout"
+      ],
+      "gameplay_tested": false
+    },
+    "viewpoint_geometry": {
+      "placed_sprites": 12722,
+      "upper_level_sprites": 390,
+      "tall_vegetation": 0,
+      "wall_clearance_tiles": 2,
+      "duplicate_stack_tiles": 0,
+      "tall_vegetation_near_walls": 0,
+      "runtime_fps_measured": false
+    },
+    "cells_staged": 2,
+    "rooms_removed": 0,
+    "rooms_added": 3,
+    "replacement_squares": 12430,
+    "outside_squares_verified": 118972,
+    "staged_map": "examples/trumbull-art-20261202/alamo-original-layout/staged/sod2-expansion/Trumbull Valley",
+    "installed_in_working_dist": true,
+    "cell_commit": "17ada2f"
   }
 }

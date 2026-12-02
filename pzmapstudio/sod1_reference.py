@@ -56,7 +56,9 @@ def inspect_level_xml(data):
                     "indoor":p.get('bIndoor')=='1',"outdoor":p.get('bOutdoor')=='1',
                     "relative_position_m":relative})
             if cls!='AreaShape' or math.hypot(*relative[:2])>65:continue
-            if entity.get('Layer')!='RTSvolumes' and name!='ul_buildingInterior':continue
+            architecture_name=any(word in name.casefold() for word in
+                ('base','buildinginterior','bulidinginterior','homesite'))
+            if entity.get('Layer')!='RTSvolumes' and not architecture_name:continue
             area=entity.find('Area')
             if area is None:continue
             rotation=vector(entity.get('Rotate','1,0,0,0'),4)
@@ -64,7 +66,7 @@ def inspect_level_xml(data):
             for vertex in area.findall('Points/Point'):
                 offset=rotated(vector(vertex.get('Pos','')),rotation)
                 points.append(tuple(relative[i]+offset[i] for i in range(3)))
-            if points:result['area_candidates'].append({"name":name,
+            if points:result['area_candidates'].append({"name":name,"layer":entity.get('Layer'),
                 "height_m":float(area.get('Height','0')),"relative_polygon_m":points})
         result['facilities'].sort(key=lambda p:p['socket'] or '')
         results[key]=result

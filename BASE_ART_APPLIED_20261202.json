@@ -19,5 +19,12 @@
     "tile_stacks_exact": true,
     "room_definitions_matched": true,
     "gameplay_tested": false
+  },
+  "alamo": {
+    "cells_read": 2,
+    "squares_matched": 12430,
+    "tile_stacks_exact": true,
+    "room_definitions_matched": true,
+    "gameplay_tested": false
   }
 }

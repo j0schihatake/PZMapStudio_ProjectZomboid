@@ -98,3 +98,18 @@ class ViewpointGeometryTests(unittest.TestCase):
         c.tiles[1,1,0].append("vegetation_trees_01_8")
         with self.assertRaisesRegex(ValueError,"duplicate stacks"):
             audit_viewpoint_geometry(c)
+
+
+class NativeFenceVariantTests(unittest.TestCase):
+    def test_explicit_native_fence_orientation_and_gate(self):
+        c=ArtCanvas((0,0,20,20))
+        c.floor(0,0,20,20,GRASS)
+        variants={"W":"fencing_01_2","N":"fencing_01_1","NW":"fencing_01_3","SE":"fencing_01_0"}
+        c.walls(5,5,8,8,variants=variants)
+        self.assertIn("fencing_01_3",c.tiles[5,5,0])
+        self.assertIn("fencing_01_1",c.tiles[7,5,0])
+        self.assertIn("fencing_01_2",c.tiles[5,7,0])
+        with self.assertRaisesRegex(ValueError,"Unreachable"):
+            audit_access(c,(0,0,0),{"yard":(8,8,0)})
+        c.opening(5,8,0,"fixtures_doors_fences_01_0")
+        self.assertEqual(audit_access(c,(0,0,0),{"yard":(8,8,0)})["destinations_reached"],["yard"])

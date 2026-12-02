@@ -10,6 +10,7 @@ from pzmapstudio.pzlot import CELL,read_cell_records,read_header_full
 from build_sod1_church import build as church
 from build_sod1_kirkman import build as kirkman
 from build_sod1_mcready import build as mcready
+from build_sod1_alamo import build as alamo
 
 
 def audit(canvas,source):
@@ -50,7 +51,7 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()
     result={name:audit(build(),args.map_dir) for name,build in
-            [('church',church),('kirkman',kirkman),('mcready',mcready)]}
+            [('church',church),('kirkman',kirkman),('mcready',mcready),('alamo',alamo)]}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result),flush=True)
