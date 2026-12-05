@@ -9,6 +9,15 @@ python3 tools/road_connectivity.py --map-root /path/to/maps --json
 
 Uses only edge chunks, so it is much faster than scanning every cell.
 
+The report compares equal edge positions **and elevation**, counts each
+neighbor pair once (including cells in the same map folder), and distinguishes
+adjacency from a matching road. Only verified road IDs are counted; by default
+this is the MapStudio road tile `floors_exterior_street_01_16`. Supply additional
+known drivable IDs via repeated `--road-tile` arguments. Candidate tiles not on the
+allowlist appear in the JSON report; a matching sidewalk is not road evidence.
+Geometric continuity is not an in-game vehicle, NPC or pedestrian test.
+The Align tool is separate and has not been changed by this check.
+
 ## Align
 
 ```bash
