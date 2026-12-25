@@ -35,8 +35,10 @@ def work(args):
 def main():
  ap=argparse.ArgumentParser(); ap.add_argument('--current',required=True); ap.add_argument('--later',required=True); ap.add_argument('--workers',type=int,default=8); ap.add_argument('--out-root',default='examples/overlay-roads-tmp'); a=ap.parse_args()
  cur=Path(a.current); later=Path(a.later); cells=[]
- for h in cur.glob('*.lotheader'):
-  p=h.stem.split('_'); cells.append((str(cur),str(later),int(p[-2]),int(p[-1]),a.out_root))
+ maps=[(cur,later)] if list(cur.glob('*.lotheader')) else [(d,later/d.name) for d in cur.iterdir() if d.is_dir() and list(d.glob('*.lotheader'))]
+ for cm,lm in maps:
+  for h in cm.glob('*.lotheader'):
+   p=h.stem.split('_'); cells.append((str(cm),str(lm),int(p[-2]),int(p[-1]),a.out_root))
  tr=tp=0
  with ProcessPoolExecutor(max_workers=a.workers) as ex:
   for i,f in enumerate(as_completed([ex.submit(work,c) for c in cells]),1):

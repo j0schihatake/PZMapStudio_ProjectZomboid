@@ -12,6 +12,7 @@ from .catalog import build_catalog, Catalog
 from .export import (apply_scene_objects, apply_scene_roads, export_bundle,
                      export_pz_region, export_tmx)
 from .worlded import export_scene_cell as export_worlded_cell
+from .worlded import export_scene_map as export_worlded_map
 from .guide import format_help
 from .render import render
 from .layout import audit_layout
@@ -67,6 +68,14 @@ def build_parser() -> argparse.ArgumentParser:
     worlded.add_argument("--cell-y", type=int, default=0)
     worlded.add_argument("--origin-x", type=int, default=0)
     worlded.add_argument("--origin-y", type=int, default=0)
+
+    worlded_map = sub.add_parser("export-worlded-map")
+    worlded_map.add_argument("--scene", required=True)
+    worlded_map.add_argument("--out", required=True)
+    worlded_map.add_argument("--cell-x", type=int, default=0)
+    worlded_map.add_argument("--cell-y", type=int, default=0)
+    worlded_map.add_argument("--origin-x", type=int, default=0)
+    worlded_map.add_argument("--origin-y", type=int, default=0)
 
     footprint = sub.add_parser("build-footprint")
     footprint.add_argument("--scene", required=True)
@@ -373,6 +382,10 @@ def main(argv: list[str] | None = None) -> int:
             scene = _load(args.scene)
             print(export_worlded_cell(scene, args.out, args.cell_x, args.cell_y,
                                       args.origin_x, args.origin_y))
+        elif args.command == "export-worlded-map":
+            scene = _load(args.scene)
+            print(export_worlded_map(scene, args.out, args.cell_x, args.cell_y,
+                                     args.origin_x, args.origin_y))
         elif args.command == "build-footprint":
             scene = _load(args.scene)
             points = []

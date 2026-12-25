@@ -6,10 +6,12 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from pzmapstudio.pzlot import read_cell_records, rewrite_cell
-PROP=('street_','lighting_','furniture_','fire_hydrant','hydrant','traffic_','sign','lamp','trash','bench')
+PROP=('lighting_','furniture_','fire_hydrant','hydrant','street_decoration','street_sign','traffic_sign','lamp','trash','bench','mannequin')
 GROUND=('floors_','blends_')
 def is_prop(n):
- n=n.lower(); return any(n.startswith(x) or x in n for x in PROP)
+ n=n.lower()
+ if n.startswith(('floors_','blends_')): return False
+ return any(n.startswith(x) or x in n for x in PROP)
 def is_ground(n):
  n=n.lower(); return n.startswith(GROUND)
 def work(args):
